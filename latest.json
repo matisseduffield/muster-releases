@@ -1,0 +1,12 @@
+{
+  "versionCode": 20200,
+  "versionName": "2.2.0",
+  "apk": "https://raw.githubusercontent.com/matisseduffield/muster-releases/main/Muster-v2.2.0.apk",
+  "size": 845055,
+  "sha256": "7d73a80030c685db6af03867b9c9159d582a36713f02dff56d090cc076f368c0",
+  "publishedAt": "2026-12-05T13:07:16Z",
+  "notes": [
+    "More of your plans fit on the group page at once",
+    "Coming up: plans in later weeks now show under this week's"
+  ]
+}

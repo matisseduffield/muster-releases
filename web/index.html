@@ -1,0 +1,2013 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!-- A group link is /g/<id> and a code's is /j/<code>, but the files sit at the top. The page also moves between
+     those addresses without loading again, so everything is always looked for from the top: lib.js and the fonts. -->
+<base href="/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<!-- ios:cut -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1A24">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Muster">
+<meta name="description" content="Find the time that suits everyone: mark the evenings you're free, see when your friends are, and make a plan.">
+<meta property="og:title" content="Muster">
+<meta property="og:description" content="Find the time that suits everyone.">
+<meta property="og:site_name" content="Muster">
+<!-- ios:end -->
+<title>Muster</title>
+<style>
+/* Hanken Grotesk ships with the page (fonts/, SIL OFL). */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/hanken-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* One look, dark. A near-black violet ground, one grey for cards and one a step
+   lighter for what sits on them. One accent, violet, with near-black text on it.
+   Green is free or going, amber maybe, grey can't. Sizes are in rem so larger
+   text settings make the words larger. */
+:root {
+  --bg: #1B1A24;
+  --card: #282733;
+  --raised: #343342;
+  --sheet: #23222E;
+  --idle: #32313F;
+  --line: #3A3948;
+  --ink: #F2F1F7;
+  --muted: #A8A6B8;
+  --faint: #8C8A9E;
+  --accent: #9C8AFF;
+  --on-accent: #16151D;
+  --tint: rgba(156, 138, 255, .14);
+  --free: #4FD18C;
+  --maybe: #F2B84B;
+  --cant: #5B596B;
+  --danger: #FF8A7A;
+  --glide: cubic-bezier(.2, .8, .2, 1);
+  --gut: max(16px, env(safe-area-inset-left, 0px));
+  --gut-r: max(16px, env(safe-area-inset-right, 0px));
+  --font: "Hanken Grotesk", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+html, body { margin: 0; }
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:disabled { cursor: default; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* A screen: one column, no wider than a phone, its main button held at the foot. */
+.screen {
+  width: 100%; max-width: 480px; margin: 0 auto; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) var(--gut-r) 0 var(--gut);
+}
+.grow-1 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.dock {
+  position: sticky; bottom: 0; z-index: 2; flex: none;
+  padding: 12px 0 max(30px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  background: var(--bg);
+}
+.dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 18px; background: linear-gradient(rgba(27, 26, 36, 0), var(--bg)); pointer-events: none; }
+.dock.flat { position: static; background: none; }
+.dock.flat::before { display: none; }
+
+/* Buttons. The one that carries the screen on is violet; the rest are greys. */
+.cta {
+  width: 100%; height: 3.5rem; min-height: 56px; padding: 0 16px; border: 0; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--on-accent); font-size: 1.125rem; font-weight: 600; text-decoration: none;
+}
+.cta:active { filter: brightness(.92); }
+.cta:disabled { background: var(--raised); color: var(--muted); filter: none; }
+.cta.plain { height: 3.25rem; min-height: 52px; background: var(--card); color: var(--ink); font-size: 1rem; }
+.under {
+  width: 100%; min-height: 44px; padding: 0 8px; border: 0; background: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; font-weight: 500; color: var(--muted);
+}
+.under-sp { display: block; height: 44px; }
+.btn {
+  min-height: 52px; padding: 0 12px; border: 0; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--raised); color: var(--ink); font-size: 1rem; font-weight: 600; text-decoration: none;
+}
+.btn.go { background: var(--accent); color: var(--on-accent); }
+.btn:active, .round:active { filter: brightness(1.15); }
+.pair { display: flex; gap: 10px; }
+.pair > * { flex: 1; min-width: 0; }
+.round {
+  position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px;
+  display: grid; place-items: center; background: var(--card); color: var(--ink);
+}
+.textbtn {
+  min-height: 44px; padding: 0 6px; border: 0; background: none;
+  color: var(--accent); font-size: .9375rem; font-weight: 600;
+}
+/* A second tap is asked for: the words change and turn red. */
+.armed, .armed:active { color: var(--danger) !important; background: rgba(255, 138, 122, .14) !important; }
+
+/* Headers of pages: a round Back (or Close) with the page's name beside it */
+.phead { display: flex; align-items: center; gap: 12px; height: 56px; flex: none; }
+.phead h2 { flex: 1; min-width: 0; font-size: 1.25rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phead.about h2 { font-size: 1.375rem; }
+
+/* ---- First run, joining, and the screens with nothing else to show ----
+   One question a screen, centred, under the app's three discs. The discs move
+   from one screen to the next; the words slide and fade. */
+.stage {
+  min-height: 100dvh; padding: calc(12px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(circle at 50% 34%, rgba(132, 104, 242, .24), rgba(132, 104, 242, 0) 62%), var(--bg);
+}
+.st-top { display: flex; align-items: center; justify-content: space-between; height: 48px; margin-left: -12px; flex: none; transition: opacity .35s ease; }
+.st-top button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); display: grid; place-items: center; }
+.st-top .hide { opacity: 0; pointer-events: none; }
+.st-sp { width: 44px; }
+.dashes { display: flex; gap: 6px; transition: opacity .35s ease; }
+.dashes i { width: 8px; height: 4px; border-radius: 2px; background: var(--line); transition: width .4s var(--glide), background .3s ease; }
+.dashes i.done { background: #5A4FA0; }
+.dashes i.on { width: 22px; background: var(--accent); }
+.st-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 8px 0; }
+.discs { display: block; flex: none; width: auto; height: min(212px, 26dvh); aspect-ratio: 260 / 250; overflow: visible; }
+.discs .dg { transform-origin: 130px 125px; transition: transform .9s var(--glide); }
+.discs .tile { transition: opacity .5s ease; }
+.discs .d { mix-blend-mode: screen; transition: transform .9s var(--glide), fill-opacity .5s ease; }
+.discs .o { transition: transform .9s var(--glide), opacity .4s ease; }
+.discs .lit { transition: opacity .5s ease; }
+.discs.still * { transition: none !important; }
+.st-body { position: relative; width: 100%; }
+.st-body.tall { min-height: 236px; }
+.st-body > .b { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.st-body > .b.out { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.st-foot { position: relative; flex: none; display: flex; flex-direction: column; padding-bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
+.xl { font-size: 3.25rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+.lead { margin-top: -8px; font-size: 1.125rem; line-height: 1.4; color: var(--muted); }
+.ask { font-size: 1.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.kicked { display: flex; flex-direction: column; gap: 8px; align-items: center; max-width: 100%; }
+.kick { max-width: 100%; font-size: .9375rem; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv {
+  max-width: 100%; font-size: 2.375rem; font-weight: 600; line-height: 1.1; letter-spacing: -.02em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.soft { font-size: .9375rem; line-height: 1.4; color: var(--muted); max-width: 30ch; }
+.bad { font-size: .9375rem; line-height: 1.4; color: var(--danger); max-width: 30ch; }
+/* A field that is the answer: large type on a violet line */
+.big { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.big input {
+  width: 100%; height: 3.75rem; min-height: 60px; padding: 0; border: 0; background: none; outline: none;
+  color: var(--ink); caret-color: var(--accent); text-align: center; text-overflow: ellipsis;
+  font-size: 2.5rem; font-weight: 600; letter-spacing: -.01em;
+}
+.big input::placeholder { color: var(--faint); opacity: 1; }
+.big::after { content: ""; width: 180px; height: 3px; border-radius: 2px; background: var(--accent); transition: width .2s ease; }
+.big:focus-within::after { width: 220px; }
+.big.mid input { height: 3.125rem; min-height: 50px; letter-spacing: -.025em; }
+/* A join code: four tiles. Typing goes into one field laid over them. */
+.tiles { display: flex; gap: 10px; justify-content: center; width: 100%; }
+.tiles i {
+  flex: 0 1 68px; min-width: 0; height: 78px; border-radius: 18px; font-style: normal;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px rgba(0, 0, 0, .25);
+  font-size: 2.125rem; font-weight: 600;
+}
+.code-in { position: relative; display: block; width: 100%; }
+.code-in input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.code-in:focus-within .tiles i.at { box-shadow: inset 0 0 0 2px var(--accent), 0 10px 24px rgba(0, 0, 0, .25); }
+
+/* ---- Home: the group ---- */
+.bhead { display: flex; align-items: center; gap: 10px; height: 60px; flex: none; }
+.gsw { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; border-radius: 12px; }
+.gsw .icon { width: 40px; height: 40px; border-radius: 9px; flex: none; display: block; }
+.g-txt { display: flex; flex-direction: column; min-width: 0; }
+.g-name { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.75rem; letter-spacing: -.02em; }
+.g-name svg { flex: none; margin-top: 2px; color: var(--muted); }
+.g-sub { font-size: .8125rem; line-height: 1.0625rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-sub.off { color: var(--danger); }
+.wk { display: flex; justify-content: center; margin-top: 4px; flex: none; }
+.wk-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 26px; background: var(--card); }
+.wk-pill .arr { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 20px; display: grid; place-items: center; background: var(--raised); color: var(--ink); }
+.wk-pill .arr::after { content: ""; position: absolute; inset: -4px; }
+.wk-pill .arr.off { background: none; color: var(--line); }
+.wk-pill .lbl { min-width: 112px; padding: 0 4px; text-align: center; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.best { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 8px 0 12px; }
+.best b { max-width: 100%; font-size: 3.375rem; font-weight: 600; line-height: 1; letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.best b.words { font-size: 2.5rem; line-height: 1.1; letter-spacing: -.025em; }
+.best span { font-size: 1.1875rem; font-weight: 600; color: var(--free); }
+.best span.quiet { font-weight: 500; color: var(--muted); }
+.card { border-radius: 22px; background: var(--card); }
+.weekcard { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.cap { margin: 0; padding: 0; border: 0; background: none; line-height: normal; font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+button.cap { position: relative; display: block; }
+button.cap::after { content: ""; position: absolute; inset: -12px -16px; }
+/* Seven across, Monday first. Each is a full-size tap; the circle inside is drawn at 42. */
+.row7 { display: grid; grid-template-columns: repeat(7, minmax(0, 47px)); justify-content: center; width: 100%; }
+.letters span { line-height: normal; text-align: center; font-size: .8125rem; font-weight: 600; color: var(--muted); }
+.letters .now { color: var(--accent); }
+.c7 { position: relative; min-width: 0; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink); }
+.c7::after { content: ""; position: absolute; inset: -1px 0; }
+.c7 > i { width: min(42px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 1rem; font-weight: 600; transition: background-color .2s ease, box-shadow .2s ease; }
+.cnt[aria-pressed="true"] > i { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+.mine > i { color: var(--on-accent); box-shadow: inset 0 0 0 1.5px var(--line); }
+.mine.on > i { background: var(--free); box-shadow: none; }
+.mine.no > i { background: rgba(255, 138, 122, .16); color: var(--danger); box-shadow: none; }
+.mine > i svg { opacity: 0; transition: opacity .15s ease; }
+.mine.on > i svg, .mine.no > i svg { opacity: 1; }
+.mine:disabled > i { opacity: .38; }
+.who { align-self: stretch; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.who-cap { font-size: .8125rem; font-weight: 600; color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { max-width: 100%; height: 34px; padding: 0 13px; border-radius: 17px; background: var(--raised); display: flex; align-items: center; font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule { align-self: stretch; height: 1px; background: var(--line); margin: 6px 0 4px; }
+/* A plan as a ticket: a stub with the day and date, a torn line, then what and when.
+   Kept short, so several plans fit on home under the week. */
+.ticket { position: relative; flex: none; width: 100%; padding: 0; border: 0; border-radius: 18px; background: var(--card); display: flex; align-items: stretch; text-align: left; color: var(--ink); }
+.ticket + .ticket { margin-top: -4px; }
+.stub { width: 62px; padding: 10px 0; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--accent); }
+.stub small { font-size: .6875rem; font-weight: 600; line-height: 1rem; letter-spacing: .06em; }
+.stub b { font-size: 1.5rem; font-weight: 600; line-height: 1.75rem; color: var(--ink); }
+.tear { width: 0; flex: none; margin: 10px 0; border-left: 2px dashed var(--bg); }
+.notch { position: absolute; left: 55px; width: 16px; height: 16px; border-radius: 8px; background: var(--bg); }
+.notch.t { top: -8px; } .notch.b { bottom: -8px; }
+.tk { flex: 1; min-width: 0; padding: 10px 14px 10px 16px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; }
+.tk-t { max-width: 100%; font-size: 1.0625rem; font-weight: 600; line-height: 1.375rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.tk-s { max-width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: .875rem; line-height: 1.25rem; color: var(--muted); }
+.tag { height: 20px; padding: 0 8px; border-radius: 10px; display: flex; align-items: center; font-size: .75rem; font-weight: 600; }
+.tag.in { background: rgba(79, 209, 140, .14); color: var(--free); }
+.tag.maybe { background: rgba(242, 184, 75, .14); color: var(--maybe); }
+/* Coming up: the next few plans after the week shown, one short row each, so a plan
+   weeks away is seen from here. The date leads, as on a ticket. */
+.soon { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.soon .cap { padding-left: 4px; }
+.soon-list { display: flex; flex-direction: column; padding: 4px 0; }
+.srow { width: 100%; min-height: 60px; padding: 9px 14px 9px 0; border: 0; background: none; display: flex; align-items: center; text-align: left; color: var(--ink); }
+.srow + .srow { box-shadow: inset 0 1px 0 var(--line); }
+.sd { width: 80px; flex: none; display: flex; flex-direction: column; align-items: center; }
+.sd b { font-size: 1.0625rem; font-weight: 600; line-height: 1.375rem; white-space: nowrap; }
+.sd small { font-size: .6875rem; font-weight: 600; line-height: 1rem; letter-spacing: .06em; color: var(--accent); }
+.srow .tk { padding: 0 0 0 4px; }
+.srow .tk-t { font-size: 1rem; line-height: 1.375rem; -webkit-line-clamp: 1; }
+
+/* ---- Pages and sheets over home ---- */
+.page { position: fixed; inset: 0; z-index: 11; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: 0; }
+.page.rise { animation: page-in .26s var(--glide); }
+/* The page a sheet was opened from, still there under it */
+.page.under { z-index: 9; }
+@keyframes page-in { from { opacity: 0; transform: translateX(28px); } }
+.backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(19, 18, 26, .74); }
+.bsheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-width: 480px; max-height: 92dvh; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; outline: 0;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(30px, calc(env(safe-area-inset-bottom, 0px) + 16px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+  border-radius: 28px 28px 0 0; background: var(--sheet); box-shadow: 0 -18px 50px rgba(0, 0, 0, .5);
+}
+.bsheet.rise { animation: sheet-in .28s var(--glide); }
+.backdrop.rise { animation: dim .22s ease; }
+@keyframes sheet-in { from { transform: translateY(40px); opacity: .3; } }
+@keyframes dim { from { opacity: 0; } }
+.grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line); flex: none; }
+.bs-t { font-size: 1.25rem; font-weight: 600; text-align: center; }
+.bs-p { align-self: center; max-width: 300px; margin: -6px 0 4px; text-align: center; font-size: .9375rem; line-height: 1.4; color: var(--muted); }
+.grow { width: 100%; padding: 16px; border: 0; border-radius: 20px; background: var(--raised); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; text-decoration: none; }
+.grow.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+.grow b { max-width: 100%; font-size: 1.5rem; font-weight: 600; line-height: 1.75rem; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow span { max-width: 100%; font-size: .875rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow em { font-style: normal; font-weight: 600; color: var(--free); }
+.grow.name b { font-size: 1.25rem; }
+.groups { display: flex; flex-direction: column; gap: 10px; }
+.link { align-self: center; min-height: 44px; padding: 0 10px; border: 0; background: none; display: flex; align-items: center; font-size: .9375rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+
+/* A plan */
+.p-top { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 6px 0 8px; }
+.p-when { font-size: 1rem; font-weight: 600; color: var(--accent); }
+.p-title { max-width: 100%; font-size: 2.25rem; font-weight: 600; line-height: 1.1; letter-spacing: -.025em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.p-place { max-width: 100%; margin-top: 4px; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.pill-link { position: relative; height: 34px; padding: 0 14px; border-radius: 17px; display: flex; align-items: center; background: var(--tint); color: var(--accent); font-size: .875rem; font-weight: 600; text-decoration: none; }
+.pill-link::after { content: ""; position: absolute; inset: -5px 0; }
+.p-note { max-width: 100%; margin-top: 2px; font-size: .9375rem; color: var(--muted); overflow-wrap: anywhere; }
+.answers { padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.ans { display: flex; gap: 8px; }
+.ans button { flex: 1; min-width: 0; min-height: 68px; padding: 6px 2px; border: 0; border-radius: 18px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: background-color .2s ease; }
+.ans b { font-size: 1.625rem; font-weight: 600; line-height: 1.75rem; }
+.ans span { font-size: .875rem; font-weight: 600; color: var(--muted); }
+.ans .in b { color: var(--free); } .ans .maybe b { color: var(--maybe); } .ans .out b { color: #C3C0D6; }
+.ans .in[aria-pressed="true"] { background: var(--free); }
+.ans .maybe[aria-pressed="true"] { background: var(--maybe); }
+.ans [aria-pressed="true"] b, .ans [aria-pressed="true"] span { color: var(--on-accent); }
+.ans .out[aria-pressed="true"] { background: var(--cant); }
+.ans .out[aria-pressed="true"] b, .ans .out[aria-pressed="true"] span { color: var(--ink); }
+.cols { display: flex; gap: 8px; padding-top: 12px; }
+.cols > ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.nm { display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 0; font-size: 1.125rem; line-height: 2.25rem; }
+.nm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm small { flex: none; font-size: .8125rem; font-weight: 600; color: var(--accent); }
+.nm.me { font-weight: 600; color: var(--accent); }
+.late { min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.late h3 { font-size: 1rem; font-weight: 600; }
+.late p { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; font-size: 1rem; font-weight: 600; }
+.times { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.times button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--raised); color: var(--ink); font-size: .9375rem; font-weight: 600; }
+
+/* Making a plan */
+.daycard { padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.dayline { max-width: 100%; margin-top: 2px; text-align: center; font-size: 1.0625rem; font-weight: 600; }
+.dayline span { color: var(--muted); }
+.dayline span.all { color: var(--free); }
+.cnt:disabled > i { opacity: .38; }
+.timecard { padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.timecard .step { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 28px; flex: none; display: grid; place-items: center; background: var(--raised); color: var(--ink); touch-action: none; }
+.timecard .step:disabled { color: var(--line); }
+.tval { flex: 1; min-width: 0; text-align: center; font-size: 2.5rem; font-weight: 600; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; }
+.details { position: relative; display: flex; flex-direction: column; }
+.details label { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 0 20px; }
+.details label > span { min-width: 52px; flex: none; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.details input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: none; outline: none; color: var(--ink); caret-color: var(--accent); font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; }
+.details input::placeholder { color: var(--faint); font-weight: 500; opacity: 1; }
+.details label:focus-within > span { text-decoration: underline; text-underline-offset: 4px; }
+.details .tear-h { height: 0; margin: 0 14px; border-top: 2px dashed var(--bg); }
+.details .side { position: absolute; top: 52px; width: 20px; height: 20px; border-radius: 10px; background: var(--bg); }
+.details .side.l { left: -10px; } .details .side.r { right: -10px; }
+.scrap { align-self: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; font-size: .9375rem; font-weight: 600; color: var(--muted); }
+
+/* The group */
+.people { padding: 18px 8px 16px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.discs4 { align-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; justify-items: center; }
+.person { min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; }
+.person svg, .person .add { width: min(76px, 100%); height: auto; aspect-ratio: 1; display: block; }
+.person .add { width: 76px; max-width: 100%; display: grid; place-items: center; color: var(--muted); }
+.person .add svg { width: 22px; height: 22px; }
+.person .add span { width: 66%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed #5A5872; display: grid; place-items: center; }
+.person > b { max-width: 100%; padding: 0 4px; font-size: .875rem; font-weight: 500; line-height: 1.25rem; border-radius: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person.me > b { font-weight: 600; color: var(--accent); }
+.person > b.armed { white-space: normal; text-align: center; font-size: .8125rem; line-height: 1.1rem; padding: 2px 6px; }
+.person.inv > b { color: var(--muted); }
+.remind { padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.remind h3 { font-size: 1.125rem; font-weight: 600; }
+.remind p { max-width: 280px; margin-top: 4px; font-size: .9375rem; line-height: 1.4; color: var(--muted); }
+.seg { display: flex; width: 200px; padding: 3px; border-radius: 24px; background: var(--raised); }
+.seg button { flex: 1; height: 42px; padding: 0; border: 0; border-radius: 21px; background: none; color: var(--muted); font-size: 1rem; font-weight: 600; }
+.seg .on[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.seg .off[aria-pressed="true"] { background: var(--cant); color: var(--ink); }
+.seg button:disabled { color: var(--faint); }
+.remind p.unable { margin-top: 0; color: var(--ink); }
+.ends .btn { background: var(--card); color: var(--danger); }
+.report { align-self: center; margin-top: 6px; }
+.people .link { margin: -8px 0 -6px; }
+/* A person's sheet: what can be done about them, one under another */
+.acts { display: flex; flex-direction: column; gap: 6px; }
+.link.warn { color: var(--danger); border-radius: 12px; }
+/* The agreement: a few short lines, then the two documents */
+.rules { align-self: center; max-width: 320px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; text-align: center; font-size: 1rem; line-height: 1.4; }
+.docs { display: flex; justify-content: center; margin: -6px 0 -4px; }
+.addr { align-self: center; max-width: 100%; padding: 4px 0 6px; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; text-align: center; -webkit-user-select: text; user-select: text; }
+
+/* About */
+.about-id { padding: 28px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.about-id .icon { width: 84px; height: 84px; border-radius: 19px; display: block; }
+.about-id b { font-size: 1.625rem; font-weight: 600; line-height: 1.875rem; }
+.about-id p { margin-top: -6px; font-size: .9375rem; color: var(--muted); }
+.ver { height: 30px; padding: 0 14px; border-radius: 15px; display: flex; align-items: center; box-shadow: inset 0 0 0 1px rgba(156, 138, 255, .4); color: var(--accent); font-size: .875rem; font-weight: 500; }
+.rows { padding: 4px 16px; display: flex; flex-direction: column; }
+.rows a { min-height: 56px; padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--ink); }
+.rows a + a { border-top: 1px solid var(--line); }
+.rows a > span { display: flex; flex-direction: column; gap: 1px; font-size: 1.0625rem; }
+.rows small { font-size: .8125rem; color: var(--muted); }
+.rows svg { flex: none; color: var(--faint); }
+.made { padding: 14px 0 max(30px, calc(env(safe-area-inset-bottom, 0px) + 14px)); text-align: center; font-size: .8125rem; color: var(--faint); }
+
+/* Your evenings */
+.eve-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; text-align: center; padding: 12px 0; }
+.eve-q { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.eve-q h1 { font-size: 2.75rem; font-weight: 600; line-height: 1.05; letter-spacing: -.025em; }
+.eve-q h1 span { color: var(--free); }
+.eve-days { display: grid; grid-template-columns: repeat(7, minmax(0, 49px)); justify-content: center; width: 100%; }
+.ed { min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ed i { width: min(44px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 1.0625rem; font-weight: 600; background: var(--idle); color: var(--muted); transition: background-color .2s ease; }
+.ed.on i { background: var(--free); color: var(--on-accent); }
+.ed.no i { background: rgba(255, 138, 122, .16); color: var(--danger); }
+.ed.now i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px rgba(156, 138, 255, .6), 0 0 20px 3px rgba(156, 138, 255, .45); }
+.ed span { font-size: .75rem; color: var(--faint); }
+.ed.now span { font-weight: 600; color: var(--accent); }
+.ed:disabled { opacity: .38; }
+
+/* Messages: one or two lines, most of the width, above the screen's own buttons */
+#toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 30; transform: translateX(-50%);
+  width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 10px 18px; border-radius: 16px;
+  background: var(--ink); color: var(--on-accent); font-size: .9375rem; font-weight: 600; line-height: 1.35; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .15s ease;
+}
+#toast.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="lib.js?v=7"></script>
+<!-- ios:cut -->
+<script>
+if ('serviceWorker' in navigator && !window.musterApp) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+<!-- ios:end -->
+<script>
+(() => {
+  const L = Muster;
+  const app = document.getElementById('app'), sheetRoot = document.getElementById('sheet'), toastEl = document.getElementById('toast');
+  // How many weeks past this one can be looked at.
+  const AHEAD = 7;
+  // The most people a group can have; the server turns away a join past it.
+  const FULL = 40;
+
+  // The app lends what a page can't do alone: the share sheet, a tick under the
+  // thumb, the calendar, reminders. The server is asked by its full address.
+  /* ios:cut */
+  // (That is inside the apps, where the pages come with the app. On the website
+  // there is no app to ask, and the server is wherever the page came from.)
+  /* ios:end */
+  const shell = window.musterApp/* ios:cut */ || null/* ios:end */;
+  const SITE = /* ios:cut */!shell ? location.origin : /* ios:end */'https://muster.teloone.au';
+  const API = /* ios:cut */!shell ? '' : /* ios:end */SITE;
+  const tell = m => shell.postMessage(JSON.stringify(m));
+  // Where a place opens: the phone's own maps app.
+  /* ios:cut */
+  // (On the website, Google Maps; in the Android app, a geo: link its maps app takes.)
+  /* ios:end */
+  const MAPS = /* ios:cut */!shell ? 'https://www.google.com/maps/search/?api=1&query=' : 'geo:0,0?q=' || /* ios:end */'maps://?q=';
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rid = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const upper = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const ls = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  // The drawings: chevrons, share, settings, close, the tick, plus and minus, a pencil.
+  const sv = (d, size = 22, w = 1.75) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const LEFT = sv('<path d="M15 5l-7 7 7 7"/>'), LEFT20 = sv('<path d="M15 5l-7 7 7 7"/>', 20), RIGHT20 = sv('<path d="M9 5l7 7-7 7"/>', 20);
+  const DOWN = sv('<path d="M6 9l6 6 6-6"/>', 18);
+  const SHARE = sv('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
+  const TUNE = sv('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>');
+  const SHUT = sv('<path d="M6 6l12 12M18 6L6 18"/>');
+  const TICK = sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 2.4);
+  const CROSS = sv('<path d="M7 7l10 10M17 7L7 17"/>', 20, 2.4);
+  // An evening's answer, in words and as a class; and the next one a tap gives.
+  const SAID = { f: "you're free", n: "you're not free", '-': 'no answer' }, MARK = { f: ' on', n: ' no', '-': '' };
+  const turn = v => v === 'f' ? 'n' : v === 'n' ? '-' : 'f';
+  const PLUS = sv('<path d="M12 5v14M5 12h14"/>', 24), MINUS = sv('<path d="M5 12h14"/>', 24);
+  const PEN = sv('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 20);
+  const ADD = sv('<path d="M12 5v14M5 12h14"/>');
+  // Muster's icon: three discs, where two overlap a lighter violet, the middle of all three lit.
+  let iconN = 0;
+  function icon(size, cls = 'icon') {
+    const a = 'ia' + (++iconN), b = 'ib' + iconN;
+    return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 1024 1024" aria-hidden="true"><defs><clipPath id="${a}"><circle cx="512" cy="386" r="224"/></clipPath><clipPath id="${b}"><circle cx="635" cy="599" r="224"/></clipPath></defs><rect width="1024" height="1024" fill="#231A4E"/><circle cx="512" cy="386" r="224" fill="#5540C2"/><circle cx="635" cy="599" r="224" fill="#5540C2"/><circle cx="389" cy="599" r="224" fill="#5540C2"/><g clip-path="url(#${a})"><circle cx="635" cy="599" r="224" fill="#8468F2"/><circle cx="389" cy="599" r="224" fill="#8468F2"/></g><g clip-path="url(#${b})"><circle cx="389" cy="599" r="224" fill="#8468F2"/></g><g clip-path="url(#${a})"><g clip-path="url(#${b})"><circle cx="389" cy="599" r="224" fill="#F3EFFF"/></g></g></svg>`;
+  }
+
+  let saved = ls.get('muster.groups', []);
+  let G = null;            // the open group: { id, me, state, queue, gone, failed, offline }
+  const fresh = () => ({ week: L.weekKey(new Date()), sel: -1, stack: [], confirm: null, bad: false, code: '', dup: '' });
+  let ui = fresh();
+  let view = '', path = location.pathname, shown = '';
+
+  // ---- Keeping in step with the server ----
+
+  const persist = g => { ls.set('muster.g.' + g.id, { state: g.state, queue: g.queue }); schedule(); };
+  function remember(g) {
+    const at = saved.findIndex(s => s.id === g.id);
+    const row = { id: g.id, name: g.state ? g.state.group.name : (at >= 0 ? saved[at].name : ''), me: g.me };
+    if (at >= 0) saved[at] = row; else saved.unshift(row);
+    ls.set('muster.groups', saved);
+    schedule();
+  }
+  function forget(id) {
+    saved = saved.filter(s => s.id !== id); ls.set('muster.groups', saved); ls.del('muster.g.' + id);
+    if (ls.get('muster.last', '') === id) ls.del('muster.last');
+    if (hiddenIn(id).length) setHidden(id, []);
+    schedule();
+  }
+
+  // People hidden in a group, on this phone: { <group id>: [member ids] }. With New plans on,
+  // the list also goes with this phone's address to that group, so their plans never notify it.
+  function hiddenIn(id) { const h = ls.get('muster.hidden', {}); return h && typeof h === 'object' && Array.isArray(h[id]) ? h[id] : []; }
+  function setHidden(id, list) {
+    const h = ls.get('muster.hidden', {}), all = h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+    if (list.length) all[id] = list; else delete all[id];
+    ls.set('muster.hidden', all);
+    schedule();
+  }
+  // The open group as it shows here: without the people hidden in it.
+  const visible = () => L.withoutHidden(G.state, hiddenIn(G.id), G.me);
+
+  // The few lines agreed to before starting or joining a group, once. Someone who
+  // was in a group before they were asked is not asked.
+  if (saved.length && !ls.get('muster.agreed', false)) ls.set('muster.agreed', true);
+
+  // The weekly reminder. The phone shows it by itself: on Sunday at 6 pm, for each
+  // week ahead whose evenings you haven't all marked in one of your groups.
+  const remindOn = () => !!ls.get('muster.remind', false);
+  // New plans: a notification when someone in one of your groups makes a plan.
+  // The server sends it, to the address this phone gives each group.
+  const plansOn = () => !!ls.get('muster.plans', false);
+  // Notifications were refused: only the phone's Settings can turn them back on.
+  let blocked = false;
+  // What notifications were asked for: the reminder, New plans, or both. They go
+  // on once the phone allows them, here or later in Settings.
+  const wanted = new Set();
+  function turnOn() {
+    if (!wanted.size) wanted.add('remind');
+    // New plans only goes on where it can work.
+    if (!pushKind()) wanted.delete('plans');
+    for (const k of wanted) ls.set('muster.' + k, true);
+    wanted.clear();
+    schedule();
+  }
+  let planned = '';
+  function schedule() {
+    /* ios:cut */
+    if (!shell) return;
+    /* ios:end */
+    pushSync();
+    /* ios:cut */
+    sendWatch();
+    /* ios:end */
+    const items = [], now = Date.now(), first = L.weekKey(new Date());
+    if (remindOn()) {
+      const mine = saved.map(g => ({ g, c: ls.get('muster.g.' + g.id, null) })).filter(x => x.g.me && x.c && x.c.state);
+      for (let k = 1; k <= 8; k++) {
+        const w = L.addDays(first, 7 * k), at = L.parse(L.addDays(w, -1));
+        at.setHours(18, 0, 0, 0);
+        if (at.getTime() <= now) continue;
+        const open = mine.find(x => L.eves(x.c.state, x.g.me, w).includes('-'));
+        if (open) items.push({ id: 'week-' + w, at: at.getTime(), title: 'Muster', body: 'Which evenings are you free this week?', open: '/g/' + open.g.id });
+      }
+    }
+    const next = JSON.stringify(items);
+    if (next === planned) return;
+    planned = next;
+    tell({ type: 'notify', items });
+  }
+
+  // New plans. Its card is on the group page wherever the app can take pushes
+  // ('a' or 'i', as the app says). It can be turned on while the server can send
+  // that kind too (`push` in each group it returns; an older server has none,
+  // which is no) and the phone has not been refused an address. Otherwise the
+  // card says it can't be turned on right now, its switch off, and nothing is
+  // sent. Not knowing yet (the app hasn't said) is not no.
+  let shellPush = null, shellRefused = false;
+  const pushKind = () => L.pushKind(shellRefused ? false : shellPush, ls.get('muster.server', null));
+  const plansCard = () => L.plansCard(shellPush, ls.get('muster.server', null), shellRefused);
+  function serverSaid(got) {
+    const now = L.serverPush(got);
+    if (JSON.stringify(now) === JSON.stringify(ls.get('muster.server', null))) return;
+    ls.set('muster.server', now);
+    schedule(); renderSheet(true); maybeAsk();
+  }
+  // New plans switched off, or notifications no longer allowed: each group is
+  // told to forget this phone's address, and the app lets go of it.
+  function plansOff() {
+    ls.set('muster.plans', false);
+    if (pushTok) pushTok.live = false;
+    tokenAsked = false;
+    tell({ type: 'pushOff' });
+  }
+
+  // This phone's address for pushes ({ kind, token, live }), asked of the app
+  // while New plans is on. The app answers when it has one (and again if it
+  // changes), or never.
+  let pushTok = null, tokenAsked = false;
+  // Groups being told now; groups the server says are gone (left to their own
+  // sync); and groups whose last try didn't take, not tried again until the app
+  // is back in front or online, or a minute has passed.
+  const telling = new Set(), noGroup = new Set(), later = new Map();
+  const TELL_WAIT = 15000, TELL_AGAIN = 60000;
+  function pushSync() {
+    /* ios:cut */
+    if (!shell) return;
+    /* ios:end */
+    const kind = pushKind();
+    if (!kind) return;
+    const on = plansOn(), rec = ls.get('muster.push', null), now = Date.now();
+    if (on && !(pushTok && pushTok.live) && !tokenAsked) { tokenAsked = true; tell({ type: 'pushToken' }); }
+    if (!on && !rec) return;
+    const groups = saved.filter(g => !noGroup.has(g.id)).map(g => ({ id: g.id, me: g.me, ready: L.deviceReady(ls.get('muster.g.' + g.id, null), g.me), hide: hiddenIn(g.id) }));
+    const r = L.deviceOps(rec, groups, on, pushTok && pushTok.kind === kind ? pushTok : null, now);
+    keepSent(r.rec);
+    for (const { g, op } of r.ops) if (!(later.get(g) > now)) tellGroup(g, op);
+  }
+  function keepSent(rec) {
+    if (rec && Object.keys(rec.sent).length) ls.set('muster.push', rec); else ls.del('muster.push');
+  }
+  // Each address change goes to its group on its own, never queued behind the
+  // group's other changes, and counts only when the server answers that it
+  // applied it. One that doesn't take goes again later; one that hangs is given
+  // up after 15 seconds.
+  async function tellGroup(id, op) {
+    if (telling.has(id)) return;
+    telling.add(id);
+    let got = null, gone = false;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TELL_WAIT);
+    try {
+      const res = await fetch(`${API}/api/g/${id}/ops`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: [op] }), signal: stop.signal });
+      if (res.status === 200) got = await res.json();
+      else if (res.status === 404 && (await res.json().catch(() => ({}))).error === 'No such group') gone = true;
+    } catch (e) {}
+    clearTimeout(timer);
+    telling.delete(id);
+    if (gone) { noGroup.add(id); keepSent(L.deviceDone(ls.get('muster.push', null), id, null, null, Date.now())); return; }
+    if (got) serverSaid(got);
+    if (!got || got.device !== true) { later.set(id, Date.now() + TELL_AGAIN); return; }
+    later.delete(id);
+    keepSent(L.deviceDone(ls.get('muster.push', null), id, op, got, Date.now()));
+    // Switched on or off meanwhile: what is still owed goes now.
+    pushSync();
+  }
+  /* ios:cut */
+
+  // The Android app's list of groups to look in when a new plan wakes it, sent
+  // when it changes. (The iPhone app is sent each plan whole, so needs no list.)
+  let watched = '';
+  function sendWatch() {
+    // The app hasn't said yet whether it can take pushes: nothing to tell it.
+    if (pushKind() === null) return;
+    const groups = plansOn() && pushKind() ? L.watchList(saved.map(g => { const c = ls.get('muster.g.' + g.id, null); return { id: g.id, me: g.me, plans: c && c.state && c.state.plans2, hidden: hiddenIn(g.id) }; })) : [];
+    const next = JSON.stringify(groups);
+    if (next === watched) return;
+    watched = next;
+    tell({ type: 'watch', groups });
+  }
+  /* ios:end */
+
+  // A tapped notification about a plan opens the plan's page, once its group is
+  // here. A plan not here yet is looked for again after syncing; if it still
+  // isn't (deleted, say), the group shows.
+  let wantPlan = null;
+  function openWanted(synced) {
+    const w = wantPlan;
+    if (!w) return;
+    if (!G || G.id !== w.g) { wantPlan = null; return; }
+    if (view === 'board' && planOf(w.p)) {
+      wantPlan = null;
+      if (!(top() && top().kind === 'plan' && top().id === w.p)) openSheet({ kind: 'plan', id: w.p });
+      return;
+    }
+    if (synced) wantPlan = null;
+  }
+
+  // Notifications are asked about once: as the welcome's last step, or for someone
+  // who had a group before, as a sheet the next time a group opens.
+  function maybeAsk() {
+    /* ios:cut */
+    if (!shell) return;
+    /* ios:end */
+    const s = { asked: ls.get('muster.asked', false), push: !!pushKind(), board: view === 'board', busy: !!(ui.stack.length || wantPlan || finishing), remind: remindOn(), plans: plansOn() };
+    if (!L.askNotices(s)) return;
+    ls.set('muster.asked', true);
+    openSheet({ kind: 'ask' });
+  }
+
+  // Changes go a slice at a time, so a long list made offline never asks too much of one request.
+  const SLICE = 40;
+  // The app gives the page a little longer to send when it goes out of sight.
+  let owing = null;
+  function owe() {
+    /* ios:cut */
+    if (!shell) return;
+    /* ios:end */
+    const on = !!(G && G.id && G.queue.length && !G.gone && !G.left);
+    if (on !== owing) { owing = on; tell({ type: 'unsent', on }); }
+  }
+
+  let busy = false, fails = 0, again = 0;
+  // Groups being left: nothing is fetched for one until the server has answered.
+  const leaving = new Set();
+  // Groups fetched whole once since the app was last in front (lib.js groupTag).
+  const probed = new Set();
+  async function sync() {
+    if (!G || !G.id || busy || leaving.has(G.id)) return;
+    const g = G;
+    busy = true;
+    clearTimeout(again);
+    let ok = false;
+    try {
+      const sending = g.queue.slice(0, SLICE);
+      // A copy kept by the page before evenings existed has none: it is fetched whole, never "unchanged".
+      // The tag also names what the server last said it can push (lib.js groupTag).
+      const probe = !sending.length && !probed.has(g.id);
+      if (probe) probed.add(g.id);
+      const etag = g.state && g.state.eves ? L.groupTag(g.state.group.version, ls.get('muster.server', null), probe) : null;
+      const tag = etag ? { 'If-None-Match': etag } : {};
+      const res = sending.length
+        ? await fetch(`${API}/api/g/${g.id}/ops`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: sending }) })
+        : await fetch(`${API}/api/g/${g.id}`, { cache: 'no-store', headers: tag });
+      if (leaving.has(g.id)) { busy = false; return; }
+      if (res.status === 304) {
+        ok = true;
+      } else if (res.ok) {
+        const got = await res.json();
+        serverSaid(got);
+        // Who the server itself had, before this phone's own changes go on top: someone only
+        // added here (a join the server turned away, say) was never in, so is not removed.
+        const seen = got.members.map(m => m.id);
+        const had = g.state && (g.state.seen || g.state.members.map(m => m.id));
+        const wasIn = !!(g.me && had && had.includes(g.me));
+        got.seen = seen;
+        g.queue = g.queue.slice(sending.length);
+        g.queue.forEach(op => L.applyOp(got, op));
+        g.state = got;
+        ok = true;
+        if (wasIn && !L.member(got, g.me)) {
+          // Taken out of the group by someone else: it goes from this phone.
+          g.gone = true; g.why = 'removed'; g.queue = []; g.me = null; forget(g.id);
+        } else if (!g.left) { persist(g); if (g.me) remember(g); }
+      } else if (res.status === 404 && (await res.json().catch(() => ({}))).error === 'No such group') {
+        // Only the server's own word for it: any other 404 is a fault on the way, tried again.
+        g.gone = true; g.queue = []; ok = true; if (saved.some(s => s.id === g.id)) g.why = 'deleted'; forget(g.id);
+      } else if (res.status >= 400 && res.status < 500 && res.status !== 404 && res.status !== 408 && res.status !== 429 && sending.length && g.state.group.version) {
+        // The server won't take these: drop them rather than jam the queue. (A group it has never had keeps them and tries again.)
+        g.queue = g.queue.slice(sending.length); if (!g.left) persist(g); ok = true;
+      } else throw new Error(String(res.status));
+    } catch (e) {
+      g.failed = true;
+    }
+    busy = false;
+    if (g !== G) return sync();
+    owe();
+    const was = g.offline;
+    g.offline = !ok;
+    if (ok) { fails = 0; g.failed = false; } else { fails = Math.min(fails + 1, 5); again = setTimeout(sync, 1500 * 2 ** fails); }
+    refresh(was !== g.offline);
+    openWanted(true);
+    maybeAsk();
+    if (ok && g.queue.length) sync();
+  }
+
+  // A change: shown at once, kept until the server has it.
+  function push(...ops) {
+    ops.forEach(op => L.applyOp(G.state, op));
+    G.queue.push(...ops);
+    persist(G);
+    owe();
+    sync();
+  }
+
+  setInterval(() => { if (!document.hidden && G) sync(); }, 20000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && G) { sync(); refresh(); } });
+  window.addEventListener('online', () => { sync(); later.clear(); pushSync(); });
+
+  // ---- Which screen ----
+  // First run is a few steps at "/", each an entry in the phone's history (state.step), so
+  // Back goes to the step before. state.fd counts how many of those entries a flow has made,
+  // so finishing it can step back over them all and leave only the group behind.
+
+  const st = () => history.state || {};
+  function route() {
+    const m = location.pathname.match(/^\/g\/([A-Za-z0-9_-]{22})\/?$/);
+    const j = location.pathname.match(/^\/j\/([A-Za-z]{4})\/?$/);
+    ui = fresh();
+    if (j) { G = { id: '', code: j[1].toUpperCase(), me: null, state: null, queue: [] }; seek(); }
+    // A group link that's the wrong length: say so, rather than show the welcome.
+    else if (!m && /^\/[gj]\//.test(location.pathname)) G = { id: '', me: null, state: null, queue: [], gone: true, why: location.pathname[1] === 'j' ? 'none' : '' };
+    else if (!m) {
+      G = null;
+      // With groups saved, the app opens on the last one used.
+      if (!st().step && saved.length) {
+        const last = ls.get('muster.last', ''), id = saved.some(s => s.id === last) ? last : saved[0].id;
+        history.replaceState(null, '', '/g/' + id); path = location.pathname;
+        return route();
+      }
+    } else {
+      const id = m[1], s = saved.find(x => x.id === id), c = ls.get('muster.g.' + id, null);
+      // From a tapped notification: /g/<group>?plan=<plan>. The address keeps only the group.
+      if (location.search) {
+        const p = new URLSearchParams(location.search).get('plan');
+        wantPlan = p && /^[A-Za-z0-9_-]{22}$/.test(p) ? { g: id, p } : null;
+        history.replaceState(history.state, '', '/g/' + id);
+      }
+      G = { id, me: s ? s.me : null, state: c ? c.state : null, queue: c && c.queue ? c.queue : [] };
+      if (s) ls.set('muster.last', id);
+      sync();
+    }
+    shown = String(st().step || '');
+    owe();
+    render();
+    renderSheet();
+    window.scrollTo(0, 0);
+    openWanted(false);
+    maybeAsk();
+  }
+  // The group a join code leads to.
+  async function find(code) {
+    try {
+      const res = await fetch(`${API}/api/code/${code}`, { cache: 'no-store' });
+      if (res.ok) return { id: (await res.json()).id };
+      return { err: res.status === 404 ? 'none' : res.status === 429 ? 'many' : 'net' };
+    } catch (e) { return { err: 'net' }; }
+  }
+  async function seek() {
+    const g = G, r = await find(g.code);
+    if (g !== G) return;
+    if (r.id) { history.replaceState(st(), '', '/g/' + r.id); path = location.pathname; return route(); }
+    if (r.err === 'net') g.failed = true; else { g.gone = true; g.why = r.err; }
+    render();
+  }
+  // A form that led somewhere gives up its place, so Back doesn't return to it.
+  function go(to, swap) { history[swap ? 'replaceState' : 'pushState'](null, '', to); path = location.pathname; route(); }
+  function toStep(s, to = '/', more = {}) {
+    history.pushState({ step: s, fd: (st().fd || 0) + 1, ...more }, '', to); path = location.pathname;
+    route();
+  }
+  // In a group, made or joined: in the apps, the welcome asks about notifications
+  // first, the one time it ever does. Then the group, as finish() leaves it.
+  function joined(ask) {
+    if (/* ios:cut */shell && /* ios:end */pushKind() && !ls.get('muster.asked', false)) { ls.set('muster.asked', true); return toStep(4, '/g/' + G.id, { ask }); }
+    finish(ask);
+  }
+  // The agreement, the first time a group is started or joined on this phone; then on to what was asked.
+  let agreeNext = null, afterAgree = null;
+  function agreeFirst(then) {
+    if (ls.get('muster.agreed', false)) return then();
+    agreeNext = then;
+    openSheet({ kind: 'agree' });
+  }
+  // A flow is over: back to where it began, which becomes the group, with its evenings asked for.
+  let finishing = null;
+  function finish(ask) {
+    const fd = st().fd || 0;
+    finishing = { id: G.id, ask };
+    if (fd) history.go(-fd);
+    else { history.replaceState(null, '', '/g/' + G.id); onFinish(); }
+  }
+  function onFinish() {
+    const f = finishing; finishing = null;
+    path = location.pathname; route();
+    if (f.ask && view === 'board') openSheet({ kind: 'evenings', w: L.weekKey(new Date()), marks: marksFor(L.weekKey(new Date())) });
+  }
+  window.addEventListener('popstate', () => {
+    if (finishing) { history.replaceState(null, '', '/g/' + finishing.id); return onFinish(); }
+    // Agreed: the agreement's sheet has gone, and on to what was asked.
+    if (afterAgree) { const f = afterAgree; afterAgree = null; ui.stack.length = Math.min(ui.stack.length, st().sheet || 0); renderSheet(); return f(); }
+    // Back from the question about notifications is Not now: on to the group,
+    // never back to the code or the name.
+    if (onAsk) { const a = onAsk; onAsk = null; return finish(a.ask); }
+    // Back closes the sheet or page on top first.
+    const want = st().sheet || 0;
+    if (ui.stack.length > want) { ui.stack.length = want; ui.confirm = null; renderSheet(); return; }
+    if (location.pathname === path && String(st().step || '') === shown) return;
+    path = location.pathname; route();
+  });
+
+  const kind = () => {
+    if ((st().step === 3 || st().step === 4) && G && G.me && G.state && !G.gone) return 'flow';
+    if (!G) return 'flow';
+    if (G.gone) return 'gone';
+    if (!G.state) return G.failed ? 'failed' : 'loading';
+    if (!G.me || !L.member(G.state, G.me)) return 'join';
+    return 'board';
+  };
+  // After news from the server: redraw, but leave a form someone may be typing in.
+  function refresh() {
+    if (ui.week < L.weekKey(new Date())) { ui.week = L.weekKey(new Date()); ui.sel = -1; }
+    render();
+    // An open page keeps up too, unless someone is typing in it.
+    const at = document.activeElement;
+    if (ui.stack.length && !(at && sheetRoot.contains(at) && at.tagName === 'INPUT')) renderSheet(true);
+  }
+
+  let drawn = '', onAsk = null;
+  function render() {
+    view = kind();
+    onAsk = view === 'flow' && st().step === 4 ? { ask: st().ask !== false } : null;
+    /* ios:cut */
+    document.title = G && G.state && view === 'board' ? `${G.state.group.name} · Muster` : 'Muster';
+    /* ios:end */
+    if (view !== 'board' && ui.stack.length && !ui.stack.every(s => ANYWHERE.has(s.kind) || s.kind === 'claim')) { ui.stack = []; renderSheet(); }
+    if (view === 'board') return drawBoard();
+    const k = view === 'flow' ? 'f' + (st().step === 'code' ? 'code' : st().step || 0) : view;
+    drawStage(k === 'fcode' ? 'code' : k);
+  }
+
+  // ---- Movement ----
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const moving = () => !calm.matches && !!app.animate;
+  // Pieces of a new screen arrive one after another.
+  function arrive(els) {
+    if (!moving()) return;
+    els.forEach((el, n) => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: Math.min(n, 6) * 45, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  }
+  // A number or a mark that changed gives a small start.
+  function nudge(before) {
+    if (!moving()) return;
+    for (const el of app.querySelectorAll('[data-k]')) {
+      const was = before.get(el.dataset.k);
+      if (was != null && was !== el.dataset.sig) el.animate([{ transform: 'scale(.82)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    }
+  }
+  // Redrawing keeps the keyboard's place: the control that had it gets it back.
+  const focusKey = el => el && el.dataset && el.dataset.act ? [el.dataset.act, el.dataset.d || '', el.dataset.dir || '', el.dataset.v || '', el.dataset.p || '', el.dataset.id || ''].join('|') : '';
+  function refocus(root, key) {
+    if (!key) return;
+    const el = [...root.querySelectorAll('[data-act]')].find(x => focusKey(x) === key);
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+  }
+
+  // ---- The one-question screens ----
+
+  // Where the discs sit on each: how far apart (k), how large (s), which are solid
+  // (the others are dotted outlines), whether the icon's tile shows, and whether the
+  // middle where all three overlap is lit.
+  const DISCS = {
+    f0: { k: 1, s: .72, lit: [1, 1, 1], tile: 1, mid: 1 },
+    f1: { k: 2.15, s: 1, lit: [1, 0, 0], tile: 0, mid: 0 },
+    f2: { k: 1.62, s: 1, lit: [1, 1, 1], tile: 0, mid: 0 },
+    f3: { k: 1, s: 1, lit: [1, 1, 1], tile: 0, mid: 1 },
+    f4: { k: 1, s: .86, lit: [1, 1, 1], tile: 0, mid: 1 },
+    code: { k: 1.62, s: .86, lit: [0, 1, 1], tile: 0, mid: 0 },
+    join: { k: 1, s: .77, lit: [1, 1, 1], tile: 0, mid: 1 },
+    loading: { k: 1.62, s: .8, lit: [1, 1, 1], tile: 0, mid: 0 },
+    gone: { k: 1.62, s: .8, lit: [0, 0, 0], tile: 0, mid: 0 },
+    failed: { k: 1.62, s: .8, lit: [0, 0, 0], tile: 0, mid: 0 },
+  };
+  const ORDER = { f0: 0, f1: 1, f2: 2, f3: 3, f4: 4, code: 1, join: 2, loading: 2, gone: 3, failed: 3 };
+  const SPOT = [[0, -28.4], [24.6, 14.2], [-24.6, 14.2]];
+  const discSvg = c => {
+    const at = i => `transform: translate(${(130 + SPOT[i][0] * c.k).toFixed(1)}px, ${(125 + SPOT[i][1] * c.k).toFixed(1)}px)`;
+    return `<svg class="discs" viewBox="0 0 260 250" aria-hidden="true"><defs><clipPath id="dca"><circle cx="130" cy="96.6" r="44.8"/></clipPath><clipPath id="dcb"><circle cx="154.6" cy="139.2" r="44.8"/></clipPath></defs>
+      <g class="dg" style="transform: scale(${c.s})"><rect class="tile" x="27.6" y="19.4" width="204.8" height="204.8" rx="46" fill="#231A4E" style="opacity: ${c.tile}"/>
+      <g style="isolation: isolate">${[0, 1, 2].map(i => `<circle class="d" r="44.8" fill="#5540C2" style="${at(i)}; fill-opacity: ${c.lit[i]}"/>`).join('')}</g>
+      ${[0, 1, 2].map(i => `<circle class="o" r="43.8" fill="none" stroke="#5A5872" stroke-width="2" stroke-dasharray="5 7" style="${at(i)}; opacity: ${c.lit[i] ? 0 : 1}"/>`).join('')}
+      <g clip-path="url(#dca)"><g clip-path="url(#dcb)"><circle class="lit" cx="105.4" cy="139.2" r="44.8" fill="#F3EFFF" style="opacity: ${c.mid}"/></g></g></g></svg>`;
+  };
+  function moveDiscs(svg, c) {
+    svg.querySelector('.dg').style.transform = `scale(${c.s})`;
+    svg.querySelector('.tile').style.opacity = c.tile;
+    svg.querySelectorAll('.d').forEach((el, i) => { el.style.transform = `translate(${(130 + SPOT[i][0] * c.k).toFixed(1)}px, ${(125 + SPOT[i][1] * c.k).toFixed(1)}px)`; el.style.fillOpacity = c.lit[i]; });
+    svg.querySelectorAll('.o').forEach((el, i) => { el.style.transform = `translate(${(130 + SPOT[i][0] * c.k).toFixed(1)}px, ${(125 + SPOT[i][1] * c.k).toFixed(1)}px)`; el.style.opacity = c.lit[i] ? 0 : 1; });
+    const lit = svg.querySelector('.lit');
+    // The middle lights once the discs have nearly met.
+    lit.style.transitionDelay = c.mid ? '.45s' : '0s';
+    lit.style.opacity = c.mid;
+  }
+
+  const tiles = (v, at) => `<span class="tiles" aria-hidden="true">${[0, 1, 2, 3].map(k => `<i${at && k === v.length ? ' class="at"' : ''}>${esc(v[k] || '')}</i>`).join('')}</span>`;
+  const BAD = { none: 'No group has that code. Codes last a week.', many: "Too many tries. Wait an hour, or open the group's link.", net: "Can't reach Muster. Check your connection." };
+  const field = (name, label, value, max, extra = '') => `<div class="big"><input type="text" name="${name}" maxlength="${max}" aria-label="${label}" value="${esc(value)}" required autocapitalize="words" autocorrect="off" spellcheck="false"${extra}></div>`;
+
+  // Each screen: its words (body), its buttons (foot), whether Back shows, and which dash is lit.
+  function stageParts(k) {
+    const back = k !== 'f0' && k !== 'loading' && k !== 'gone' || (k === 'gone' && !!st().fd);
+    if (k === 'f0') return { back, dash: 0, tall: 1,
+      body: `<h1 class="xl">Muster</h1><p class="lead">Find the time that suits everyone</p>`,
+      foot: `<button class="cta" data-act="start">Start a group</button><button class="under" data-act="havecode">I have a code</button>` };
+    if (k === 'f1') return { back, dash: 1, tall: 1,
+      body: `<h1 class="ask">What should your<br>friends call you?</h1><form id="sf" data-form="name" autocomplete="off">${field('me', 'Your name', ls.get('muster.name', ''), 24, ' enterkeyhint="next"')}</form>`,
+      foot: `<button class="cta" form="sf">Next</button><span class="under-sp"></span>` };
+    if (k === 'f2') {
+      const g = made && saved.some(s => s.id === made.id) ? made : null;
+      return { back, dash: 2, tall: 1,
+        body: `<h1 class="ask">What is the group<br>called?</h1><form id="sf" data-form="group" autocomplete="off">${field('group', 'Group name', g ? g.state.group.name : '', 40, ' enterkeyhint="go"')}</form>`,
+        foot: `<button class="cta" form="sf">Start group</button><span class="under-sp"></span>` };
+    }
+    if (k === 'f3') {
+      const code = G.invite || '', fail = !code && (G.codeFail || (G.offline && !G.state.group.version));
+      return { back, dash: 3, tall: 1,
+        body: `<div class="kicked"><span class="kick">${esc(G.state.group.name)} is ready</span><h1 class="ask">Send your friends<br>this code</h1></div>
+          <div ${code ? `role="img" aria-label="The code is ${code.split('').join(' ')}"` : 'aria-busy="true"'} style="width:100%">${tiles(code)}</div>${fail ? `<p class="soft">Can't get a code right now.</p>` : ''}`,
+        foot: `${fail && G.state.group.version ? `<button class="cta" data-act="shareLink">Share link</button>` : `<button class="cta" data-act="shareCode"${code ? '' : ' disabled'}>Share code</button>`}<button class="under" data-act="notnow">Not now</button>` };
+    }
+    if (k === 'f4') return { back: false, dash: 0, tall: 1,
+      body: `<h1 class="ask">Know when<br>there's a plan</h1><p class="lead">Muster can tell you when someone makes a plan, and remind you on Sunday to mark your week.</p>`,
+      foot: `<button class="cta" data-act="pushyes">Turn on notifications</button><button class="under" data-act="pushno">Not now</button>` };
+    if (k === 'code') return { back, dash: 0,
+      body: `<h1 class="ask">Enter the group's code</h1><form id="sf" data-form="code" autocomplete="off" style="width:100%"><label class="code-in"><input type="text" name="code" aria-label="Group code, four letters" value="${esc(ui.code)}" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">${tiles(ui.code, true)}</label></form>${ui.bad ? `<p class="bad" role="alert">${BAD[ui.bad]}</p>` : ''}`,
+      foot: `<button class="cta" form="sf"${ui.code.length === 4 ? '' : ' disabled'}>Find group</button><span class="under-sp"></span>` };
+    if (k === 'join') {
+      const s = G.state, n = s.members.length;
+      return { back: !!st().fd || saved.length > 0, dash: 0,
+        body: `<div class="kicked"><span class="kick">You're invited to</span><h1 class="inv">${esc(s.group.name)}</h1></div>
+          <form id="sf" data-form="join" autocomplete="off" style="width:100%">${field('me', 'Your name', ls.get('muster.name', ''), 24, ' placeholder="Your name" enterkeyhint="done"')}</form>${n >= FULL ? '<p class="soft" role="status">This group is full.</p>' : ui.dup ? `<p class="soft" role="status">${esc(ui.dupName)} is already in this group.</p>` : ''}`,
+        foot: `<button class="cta" form="sf">${ui.dup ? 'Join anyway' : 'Join'}</button>${n ? `<button class="under" data-act="claim">I'm already in this group</button>` : '<span class="under-sp"></span>'}` };
+    }
+    if (k === 'loading') return { back, dash: 0, body: `<p class="lead" role="status">Finding the group</p>`, foot: '<span class="under-sp"></span>' };
+    if (k === 'failed') return { back: true, dash: 0,
+      body: `<h1 class="ask">Can't reach Muster</h1><p class="lead">Check your connection.</p>`,
+      foot: `<button class="cta" data-act="retry">Try again</button><span class="under-sp"></span>` };
+    // Gone: what went wrong in a line or two, and the way on.
+    const away = G.why === 'deleted' || G.why === 'removed';
+    const [h, p] = G.why === 'deleted' ? ['This group was deleted', '']
+      : G.why === 'removed' ? ["You're no longer in this group", '']
+      : G.why === 'none' ? ["That code doesn't lead to a group", 'Codes last a week. Ask for a new one.']
+      : G.why === 'many' ? ['Too many tries', "Wait an hour, or open the group's link."]
+      : ["This link doesn't lead to a group", "Check it's the whole link, or ask whoever sent it."];
+    return { back: !away, dash: 0,
+      body: `<h1 class="ask">${h}</h1>${p ? `<p class="lead">${p}</p>` : ''}`,
+      foot: `${away && saved.length ? `<button class="cta" data-act="home">Your groups</button>` : G.why === 'none' ? `<button class="cta" data-act="havecode">Try another code</button>` : `<button class="cta" data-act="start">Start a group</button>`}<span class="under-sp"></span>` };
+  }
+
+  let stageKey = '';
+  function drawStage(k) {
+    if (k === 'f3') wantCode(G);
+    const p = stageParts(k);
+    let root = app.querySelector('.stage');
+    const sig = k + p.back + p.dash + p.body + p.foot;
+    if (root && sig === drawn) return;
+    drawn = sig;
+    const first = !root, was = stageKey;
+    if (first) {
+      app.innerHTML = `<div class="screen stage"><header class="st-top"><button data-act="back" aria-label="Back">${LEFT}</button><span class="dashes" aria-hidden="true"><i></i><i></i><i></i></span><span class="st-sp"></span></header>
+        <section class="st-mid">${discSvg(DISCS[k])}<div class="st-body"></div></section><div class="st-foot"></div></div>`;
+      root = app.querySelector('.stage');
+    } else moveDiscs(root.querySelector('.discs'), DISCS[k]);
+    stageKey = k;
+    // Back, and the three dashes for the steps of starting a group.
+    const b = root.querySelector('[data-act="back"]');
+    b.classList.toggle('hide', !p.back); b.tabIndex = p.back ? 0 : -1; b.setAttribute('aria-hidden', String(!p.back));
+    const dashes = root.querySelector('.dashes');
+    dashes.style.opacity = p.dash ? 1 : 0;
+    [...dashes.children].forEach((el, i) => { el.className = i + 1 === p.dash ? 'on' : i + 1 < p.dash ? 'done' : ''; });
+    const box = root.querySelector('.st-body'), foot = root.querySelector('.st-foot');
+    box.classList.toggle('tall', !!p.tall);
+    const old = box.querySelector('.b:not(.out)');
+    const next = document.createElement('div');
+    next.className = 'b'; next.innerHTML = p.body;
+    if (old && was === k) {
+      // The same screen with news: what's typed and where the cursor is stay.
+      const typed = {}, at = document.activeElement, focused = at && old.contains(at) && at.name;
+      old.querySelectorAll('input').forEach(el => { typed[el.name] = el.value; });
+      old.replaceWith(next);
+      next.querySelectorAll('input').forEach(el => { if (el.name in typed) el.value = typed[el.name]; if (el.name === focused) el.focus({ preventScroll: true }); });
+    } else if (old && moving()) {
+      // Another screen: the words slide out one way and in from the other.
+      const dir = (ORDER[k] ?? 0) >= (ORDER[was] ?? 0) ? 1 : -1;
+      old.classList.add('out'); old.inert = true;
+      old.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      box.appendChild(next);
+      const glide = 'cubic-bezier(.2,.8,.2,1)';
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease', fill: 'forwards' });
+      old.animate([{ transform: 'none' }, { transform: `translateX(${-40 * dir}px)` }], { duration: 550, easing: glide, fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+      next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 80, easing: 'ease', fill: 'backwards' });
+      next.animate([{ transform: `translateX(${40 * dir}px)` }, { transform: 'none' }], { duration: 550, easing: glide });
+    } else {
+      if (old) old.remove();
+      box.querySelectorAll('.b.out').forEach(el => el.remove());
+      box.appendChild(next);
+    }
+    if (foot.innerHTML !== p.foot) {
+      const key = focusKey(document.activeElement);
+      foot.innerHTML = p.foot;
+      if (was === k) refocus(foot, key);
+    }
+    if (first) {
+      const svg = root.querySelector('.discs');
+      svg.classList.add('still'); svg.getBoundingClientRect(); svg.classList.remove('still');
+      arrive([box, foot]);
+    }
+    // A question that wants typing has the cursor as it arrives (not on a link opened from outside).
+    // With the keyboard already up, it settles where the last one was, before it shows.
+    if (!first && was !== k && /^(f1|f2|code)$/.test(k)) { const el = next.querySelector('input'); if (el) { el.focus({ preventScroll: true }); requestAnimationFrame(() => lift(false)); } }
+  }
+
+  // The keyboard covers the foot of the screen without making the page shorter, so
+  // as it comes up the question and its field move into the part left above it,
+  // and stay there while typing. The page gets the keyboard's height again at its
+  // foot so it can scroll that far.
+  const vv = window.visualViewport, page = document.documentElement;
+  function lift(smooth) {
+    const at = document.activeElement, b = at && at.tagName === 'INPUT' && /^(f1|f2|code)$/.test(stageKey) ? at.closest('.stage .st-body > .b:not(.out)') : null;
+    const kb = vv && vv.scale < 1.01 ? Math.round(page.clientHeight - vv.height) : 0;
+    page.style.paddingBottom = b && kb > 80 ? kb + 'px' : '';
+    if (!b || !vv) return;
+    const top = b.firstElementChild.getBoundingClientRect().top, bottom = at.form.getBoundingClientRect().bottom;
+    const clear = parseFloat(getComputedStyle(b.closest('.stage')).paddingTop) || 0;
+    const by = L.liftBy(top, bottom, vv.offsetTop + clear, vv.offsetTop + vv.height - 16);
+    if (by) window.scrollBy({ top: by, behavior: smooth && moving() ? 'smooth' : 'auto' });
+  }
+  if (vv) vv.addEventListener('resize', () => lift(true));
+
+  // The code for a group just started: asked for once the server has the group.
+  function wantCode(g) {
+    if (!g || g.invite || g.asking || !g.state || !g.state.group.version) return;
+    g.asking = true;
+    fetch(`${API}/api/g/${g.id}/code`, { method: 'POST' }).then(res => res.ok ? res.json() : null).catch(() => null).then(got => {
+      g.asking = false;
+      if (got && got.code) g.invite = got.code; else g.codeFail = true;
+      if (g === G) { render(); renderSheet(true); }
+    });
+  }
+
+  // ---- Home: the group ----
+
+  const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
+  // A week in a few words, for the group's list: "Thursday, everyone's free".
+  function weekWords(s, now) {
+    const sum = L.summary(s, L.weekKey(now), now);
+    if (sum.kind === 'alone') return 'Just you';
+    const lead = people(sum.n) + '. ';
+    if (sum.kind === 'best') return `${lead}${sum.d === L.todayIn(L.weekKey(now), now) ? 'Tonight' : L.DAYS[sum.d]}, <em>${L.freeSay(sum.f, sum.n)}</em>`;
+    if (sum.kind === 'none') return lead + 'No answers yet';
+    if (sum.kind === 'nobody') return lead + 'No free night yet';
+    return lead.slice(0, -2);
+  }
+  function weekPill(w, act) {
+    const now = new Date(), n = L.weeksApart(L.weekKey(now), w);
+    const prev = n > 0 ? `<button class="arr" data-act="${act}" data-dir="-1" aria-label="Week before">${LEFT20}</button>` : `<span class="arr off" aria-hidden="true">${LEFT20}</span>`;
+    const next = n < AHEAD ? `<button class="arr" data-act="${act}" data-dir="1" aria-label="Week after">${RIGHT20}</button>` : `<span class="arr off" aria-hidden="true">${RIGHT20}</span>`;
+    return `<div class="wk"><div class="wk-pill" role="group" aria-label="Week">${prev}<span class="lbl" aria-live="polite">${L.weekLabel(w, now)}</span>${next}</div></div>`;
+  }
+  // The best night as large type, with how many can come under it in green.
+  function bestBlock(sum, w, now) {
+    const ti = L.todayIn(w, now);
+    if (sum.kind === 'best') return `<p class="best"><b>${sum.d === ti ? 'Tonight' : L.DAYS[sum.d]}</b><span>${upper(L.freeSay(sum.f, sum.n))}</span></p>`;
+    const [big, small] = sum.kind === 'alone' ? ['Just you', 'Nobody else has joined yet']
+      : sum.kind === 'none' ? ['No answers yet', '']
+      : sum.kind === 'nobody' ? ['No free night yet', `${sum.said} of ${sum.n} have answered`]
+      : ['This week is over', ''];
+    return `<p class="best"><b class="words">${big}</b>${small ? `<span class="quiet">${small}</span>` : ''}</p>`;
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name, 'en-AU', { sensitivity: 'base' });
+  const heatStyle = (f, n) => { const h = L.heat(f, n); return f ? `background: rgba(79, 209, 140, ${h.a}); color: ${h.dark ? 'var(--on-accent)' : 'var(--ink)'}` : 'background: var(--idle)'; };
+  function countsRow(s, w, now, act, picked, gone) {
+    const c = L.counts(s, w), n = s.members.length;
+    return `<div class="row7">${c.map((f, i) => `<button class="c7 cnt" data-act="${act}" data-d="${i}" aria-pressed="${picked === i}" aria-label="${L.DAYS[i]}, ${f} free"${gone && L.isGone(w, i, now) ? ' disabled' : ''}><i style="${heatStyle(f, n)}" data-k="c${i}" data-sig="${f}">${f || ''}</i></button>`).join('')}</div>`;
+  }
+  const letters = (w, now) => { const ti = L.todayIn(w, now); return `<div class="row7 letters" aria-hidden="true">${L.DAYS.map((d, i) => `<span${i === ti ? ' class="now"' : ''}>${d[0]}</span>`).join('')}</div>`; };
+
+  function ticket(p, s) {
+    const d = L.parse(p.day), r = L.replies(s, p), mine = (p.rsvp || {})[G.me];
+    const tag = mine === 'in' ? `<span class="tag in">You're going</span>` : mine === 'maybe' ? `<span class="tag maybe">Maybe</span>` : '';
+    return `<button class="ticket" data-act="plan" data-p="${p.id}" aria-label="${esc(p.text)}, ${L.planWhen(p)}, ${r.in.length} going${mine === 'in' ? ". You're going" : mine === 'maybe' ? '. You said maybe' : ''}">
+      <span class="stub" aria-hidden="true"><small>${L.SHORT[L.dayOf(p.day)].toUpperCase()}</small><b>${d.getDate()}</b></span>
+      <span class="tear" aria-hidden="true"></span><span class="notch t" aria-hidden="true"></span><span class="notch b" aria-hidden="true"></span>
+      <span class="tk" aria-hidden="true"><span class="tk-t">${esc(p.text)}</span><span class="tk-s"><span>${L.clock(p.mins)}, ${r.in.length} going</span>${tag}</span></span></button>`;
+  }
+  // A plan in Coming up: a short row, its date with the month, as it may be weeks away.
+  function soonRow(p, s) {
+    const d = L.parse(p.day), r = L.replies(s, p), mine = (p.rsvp || {})[G.me];
+    const tag = mine === 'in' ? `<span class="tag in">You're going</span>` : mine === 'maybe' ? `<span class="tag maybe">Maybe</span>` : '';
+    return `<button class="srow" data-act="plan" data-p="${p.id}" aria-label="${esc(p.text)}, ${L.planWhen(p)}, ${r.in.length} going${mine === 'in' ? ". You're going" : mine === 'maybe' ? '. You said maybe' : ''}">
+      <span class="sd" aria-hidden="true"><small>${L.SHORT[L.dayOf(p.day)].toUpperCase()}</small><b>${d.getDate()} ${L.MON[d.getMonth()]}</b></span>
+      <span class="tk" aria-hidden="true"><span class="tk-t">${esc(p.text)}</span><span class="tk-s"><span>${L.clock(p.mins)}, ${r.in.length} going</span>${tag}</span></span></button>`;
+  }
+
+  function board() {
+    const s = visible(), now = new Date(), w = ui.week, n = s.members.length;
+    const sum = L.summary(s, w, now), e = L.eves(s, G.me, w), sel = ui.sel;
+    const free = sel >= 0 ? L.freeOn(s, w, sel) : [];
+    const chips = [...free.filter(m => m.id !== G.me).sort(byName), ...free.filter(m => m.id === G.me)];
+    const who = sel < 0 ? '' : `<div class="who" aria-live="polite">${chips.length ? `<span class="who-cap">Free on ${L.DAYS[sel]}</span><ul class="chips" style="margin:0;padding:0;list-style:none">${chips.map(m => `<li class="chip"><span>${m.id === G.me ? 'You' : esc(m.name)}</span></li>`).join('')}</ul>` : `<span class="who-cap">Nobody's free on ${L.DAYS[sel]}</span>`}</div>`;
+    const plans = L.plansIn(s, w, now), soon = L.plansAfter(s, w);
+    const sub = G.offline ? `<span class="g-sub off">${G.queue.length ? 'Offline. Changes will send later' : 'Offline'}</span>` : `<span class="g-sub">${people(n)}</span>`;
+    const main = n < 2 ? `<button class="cta" data-act="invite">Invite friends</button>`
+      : sel >= 0 && !L.isGone(w, sel, now) ? `<button class="cta" data-act="newplan" data-d="${sel}">Plan ${L.DAYS[sel]}</button>`
+      : `<button class="cta" data-act="newplan">Make a plan</button>`;
+    return `<div class="screen board">
+      <header class="bhead">
+        <button class="gsw" data-act="groups" aria-label="${esc(s.group.name)}, ${people(n)}. Your groups">${icon(40)}<span class="g-txt"><span class="g-name"><span class="cut">${esc(s.group.name)}</span>${DOWN}</span>${sub}</span></button>
+        <button class="round" data-act="invite" aria-label="Invite">${SHARE}</button>
+        <button class="round" data-act="group" aria-label="Group">${TUNE}</button>
+      </header>
+      ${weekPill(w, 'wk')}
+      <main class="grow-1">
+        ${bestBlock(sum, w, now)}
+        <section class="card weekcard" aria-label="The week">
+          <h2 class="cap">Who's free</h2>
+          ${letters(w, now)}
+          ${countsRow(s, w, now, 'sel', sel, false)}
+          ${who}
+          <span class="rule" aria-hidden="true"></span>
+          <h2 style="margin:0"><button class="cap" data-act="evenings">Your evenings</button></h2>
+          <div class="row7" role="group" aria-label="Your evenings">${L.DAYS.map((d, i) => `<button class="c7 mine${MARK[e[i]] || ''}" data-act="eve" data-d="${i}" aria-label="${d} evening, ${SAID[e[i]] || SAID['-']}"${L.isGone(w, i, now) ? ' disabled' : ''}><i data-k="m${i}" data-sig="${e[i]}">${e[i] === 'n' ? CROSS : TICK}</i></button>`).join('')}</div>
+        </section>
+        ${plans.map(p => ticket(p, s)).join('')}
+        ${soon.length ? `<section class="soon" aria-labelledby="soon-t"><h2 class="cap" id="soon-t">Coming up</h2><div class="card soon-list">${soon.map(p => soonRow(p, s)).join('')}</div></section>` : ''}
+      </main>
+      <div class="dock">${main}</div>
+    </div>`;
+  }
+  function drawBoard() {
+    const html = board();
+    if (html === drawn && app.querySelector('.board')) return;
+    const fresh = !app.querySelector('.board') || stageKey !== 'board:' + G.id;
+    const before = new Map([...app.querySelectorAll('[data-k]')].map(el => [el.dataset.k, el.dataset.sig]));
+    const key = focusKey(document.activeElement);
+    drawn = html; stageKey = 'board:' + G.id;
+    app.innerHTML = html;
+    if (fresh) arrive([...app.querySelector('.board').children]);
+    else { nudge(before); refocus(app, key); }
+  }
+
+  // ---- Pages and sheets over home ----
+
+  const top = () => ui.stack[ui.stack.length - 1];
+  const SHEETS = new Set(['groups', 'claim', 'me', 'ask', 'person', 'hidden', 'report', 'nomail', 'agree']);
+  // Sheets and pages that can be open with no group showing.
+  const ANYWHERE = new Set(['about', 'nomail', 'agree']);
+  const pageHead = (t, shut, right = '') => `<header class="phead${t === 'About' ? ' about' : ''}"><button class="round" data-act="close" aria-label="${shut ? 'Close' : 'Back'}">${shut ? SHUT : LEFT}</button><h2 id="sh-t">${t}</h2>${right}</header>`;
+  // A plan as it shows here: none for one made by someone hidden.
+  const planOf = id => ((G && G.state && visible().plans2) || []).find(p => p.id === id);
+
+  function groupsSheet() {
+    const now = new Date();
+    const rows = saved.map(g => {
+      const c = ls.get('muster.g.' + g.id, null), s = c && c.state;
+      const line = s && s.members ? weekWords(L.withoutHidden({ eves: {}, plans2: [], ...s }, hiddenIn(g.id), g.me), now) : '';
+      const cur = G && g.id === G.id;
+      return `<button class="grow${cur ? ' cur' : ''}" data-act="open" data-id="${g.id}"${cur ? ' aria-current="true"' : ''}><b>${esc(g.name || 'Group')}</b>${line ? `<span>${line}</span>` : ''}</button>`;
+    }).join('');
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Your groups</h2>
+      <nav class="groups" aria-label="Your groups">${rows}</nav>
+      <div class="pair"><button class="btn go" data-act="newgroup">Start a group</button><button class="btn" data-act="newcode">I have a code</button></div>
+      <button class="link" data-act="about">About Muster</button>`;
+  }
+  function claimSheet() {
+    const list = [...G.state.members].sort(byName);
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Which one are you?</h2>
+      <div class="groups">${list.map(m => `<button class="grow name" data-act="pick" data-id="${m.id}"><b>${esc(m.name)}</b></button>`).join('')}</div>`;
+  }
+  function meSheet() {
+    const me = L.member(G.state, G.me);
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Your name</h2>
+      <form id="mef" data-form="me" autocomplete="off">${field('name', 'Your name', me ? me.name : '', 24, ' enterkeyhint="done"')}</form>
+      <button class="cta" form="mef">Save</button>`;
+  }
+  // The welcome's question about notifications, for someone who had a group before it was there.
+  function askSheet() {
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Know when there's a plan</h2>
+      <p class="bs-p">Muster can tell you when someone makes a plan, and remind you on Sunday to mark your week.</p>
+      <div><button class="cta" data-act="pushyes">Turn on notifications</button><button class="under" data-act="pushno">Not now</button></div>`;
+  }
+
+  // Someone in the group, tapped on the group page: hide them on this phone, report
+  // them, or remove them from the group. Hiding and reporting each ask first.
+  function personSheet(sh) {
+    const m = L.member(G.state, sh.id), name = esc(m.name);
+    if (sh.step === 'hide') return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Hide ${name}?</h2>
+      <p class="bs-p">Their name, evenings and plans won't show on this phone.</p>
+      <div><button class="cta" data-act="hide">Hide</button><button class="under" data-act="close">Cancel</button></div>`;
+    if (sh.step === 'report') return reportSheet(`Report ${name}?`, mailto('Report someone in a Muster group', `${SITE}/g/${G.id}\nPerson: ${m.name} (${m.id})\n\nWhat's wrong: `));
+    const sure = ui.confirm === 'remove:' + m.id;
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">${name}</h2>
+      <div class="acts"><div class="pair"><button class="btn" data-act="hideask" aria-label="Hide ${name}">Hide</button><button class="btn" data-act="reportask" aria-label="Report ${name}">Report</button></div>
+      <button class="link warn${sure ? ' armed' : ''}" data-act="remove" aria-label="${sure ? `Tap again to remove ${name}` : `Remove ${name} from group`}">${sure ? 'Tap again to remove' : 'Remove from group'}</button></div>`;
+  }
+  // A report goes to us by email, with the link to the group (and the plan or person) in it.
+  const SUPPORT = 'support@teloone.au';
+  const mailto = (subject, body) => `mailto:${SUPPORT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  function reportSheet(title, href) {
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">${title}</h2>
+      <p class="bs-p">This opens an email to us with a link to the group.</p>
+      <div><a class="cta" href="${esc(href)}" data-mail>Report</a><button class="under" data-act="close">Cancel</button></div>`;
+  }
+  function planReportSheet(sh) {
+    const p = planOf(sh.id);
+    return reportSheet('Report this plan?', mailto('Report a Muster plan', `${SITE}/g/${G.id}\nPlan: ${p.text} (${p.id})\n\nWhat's wrong: `));
+  }
+  // The people hidden in this group, and the way to show each again.
+  const hiddenHere = () => hiddenIn(G.id).filter(id => id !== G.me && L.member(G.state, id));
+  function hiddenSheet() {
+    const rows = hiddenHere().map(id => `<button class="grow name" data-act="unhide" data-id="${id}"><b>${esc(L.member(G.state, id).name)}</b><span>Show again</span></button>`).join('');
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Hidden</h2><div class="groups">${rows}</div>`;
+  }
+  // An email link that no mail app on the phone took: the address, to copy.
+  function noMailSheet() {
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">No mail app</h2>
+      <p class="addr">${SUPPORT}</p>
+      <div><button class="cta" data-act="copymail">Copy address</button><button class="under" data-act="close">Close</button></div>`;
+  }
+  // Before the first group started or joined on this phone.
+  function agreeSheet() {
+    return `<span class="grab" aria-hidden="true"></span><h2 class="bs-t" id="sh-t">Before you start</h2>
+      <ul class="rules"><li>Everyone in a group sees each other's names, evenings and plans.</li><li>No offensive or abusive names or plans.</li><li>Groups, plans and people can be reported. Only whoever made a plan can delete it; we can remove groups and people who break these rules.</li></ul>
+      <div class="docs"><a class="link" href="https://teloone.au/apps/muster/terms/" rel="noreferrer">Terms of use</a><a class="link" href="https://teloone.au/apps/muster/privacy/" rel="noreferrer">Privacy policy</a></div>
+      <button class="cta" data-act="agree">I agree</button>`;
+  }
+
+  // The group's code, large enough to read out across a room.
+  function invitePage(sh) {
+    const code = sh.code || '';
+    return `<div class="screen stage">
+      <header class="st-top"><button data-act="close" aria-label="Back">${LEFT}</button><span></span><span class="st-sp"></span></header>
+      <section class="st-mid">${discSvg(DISCS.join)}<div class="st-body"><div class="b">
+        <div class="kicked"><span class="kick">${esc(G.state.group.name)}</span><h1 class="ask" id="sh-t">Send your friends<br>this code</h1></div>
+        <div ${code ? `role="img" aria-label="The code is ${code.split('').join(' ')}"` : 'aria-busy="true"'} style="width:100%">${tiles(code)}</div>${sh.fail ? `<p class="soft">Can't get a code right now.</p>` : ''}
+      </div></div></section>
+      <div class="st-foot">${sh.fail ? `<button class="cta" data-act="shareLink">Share link</button>` : `<button class="cta" data-act="shareCode"${code ? '' : ' disabled'}>Share code</button>`}<span class="under-sp"></span></div>
+    </div>`;
+  }
+
+  function planPage(sh) {
+    const s = visible(), p = planOf(sh.id), r = L.replies(s, p), mine = (p.rsvp || {})[G.me] || '', by = L.member(s, p.by);
+    const mayEdit = p.by === G.me || !by, late = p.late || {}, now = new Date();
+    const from = by ? `From ${by.id === G.me ? 'you' : esc(by.name)}` : '';
+    const note = p.note ? esc(p.note) + (/[.!?]$/.test(p.note) ? ' ' : '. ') : '';
+    const col = (v, label) => {
+      const list = [...r[v].filter(m => m.id === G.me), ...r[v].filter(m => m.id !== G.me)];
+      return `<ul aria-label="${label}">${list.map(m => `<li class="nm${m.id === G.me ? ' me' : ''}"><span>${m.id === G.me ? 'You' : esc(m.name)}</span>${late[m.id] ? `<small>${L.clock(late[m.id], true)}</small>` : ''}</li>`).join('')}</ul>`;
+    };
+    const ans = (v, word) => `<button class="${v}" data-act="rsvp" data-v="${v}" aria-pressed="${mine === v}" aria-label="${word}, ${r[v].length}"><b>${r[v].length}</b><span>${word}</span></button>`;
+    const times = L.lateTimes(p.mins), past = p.day < L.today(now);
+    let lateBit = '';
+    if (mine === 'in' && times.length && !past) {
+      lateBit = sh.picking ? `<h3>When will you get there?</h3><div class="times">${times.map(t => `<button data-act="late" data-v="${t}">${L.clock(t, true)}</button>`).join('')}</div><button class="textbtn" data-act="ontime">I'll be on time</button>`
+        : late[G.me] ? `<p>You'll get there at ${L.clock(late[G.me], true)} <button class="textbtn" data-act="latepick">Change</button></p>`
+        : `<button class="textbtn" data-act="latepick">Running late?</button>`;
+    }
+    return `<div class="screen">
+      ${pageHead('Plan', false, mayEdit ? `<button class="round" data-act="edit" aria-label="Edit plan">${PEN}</button>` : '')}
+      <div class="grow-1" style="gap:14px">
+        <div class="p-top">
+          <p class="p-when">${L.planWhen(p)}</p>
+          <h1 class="p-title">${esc(p.text)}</h1>
+          ${p.place ? `<p class="p-place">${esc(p.place)}</p><a class="pill-link" href="${MAPS}${encodeURIComponent(p.place)}" target="_blank" rel="noreferrer">Open in Maps</a>` : ''}
+          ${note || from ? `<p class="p-note">${note}${from}</p>` : ''}
+        </div>
+        <section class="card answers" aria-label="Who's coming">
+          <div class="ans" role="group" aria-label="Are you going?">${ans('in', 'Going')}${ans('maybe', 'Maybe')}${ans('out', "Can't")}</div>
+          <div class="cols">${col('in', 'Going')}${col('maybe', 'Maybe')}${col('out', "Can't")}</div>
+        </section>
+        <div class="late">${lateBit}</div>
+        ${p.by !== G.me ? '<button class="link" data-act="reportplan">Report this plan</button>' : ''}
+      </div>
+      <div class="dock"><button class="cta plain" data-act="cal">Add to calendar</button></div>
+    </div>`;
+  }
+
+  function newPage(sh) {
+    const s = visible(), now = new Date(), c = L.counts(s, sh.w), n = s.members.length, f = c[sh.d];
+    const min = Math.min(480, sh.start), max = 1410;
+    return `<div class="screen">
+      ${pageHead(sh.id ? 'Edit plan' : 'New plan', true)}
+      <form id="pf" data-form="plan" class="grow-1" autocomplete="off">
+        <div style="padding:10px 0 14px">${`<div class="big mid"><input type="text" name="text" maxlength="80" aria-label="What's on" placeholder="What's on?" value="${esc(sh.text || '')}" autocapitalize="sentences" enterkeyhint="done"></div>`}</div>
+        <section class="card daycard" aria-label="Which evening">
+          ${letters(sh.w, now)}
+          ${countsRow(s, sh.w, now, 'pday', sh.d, true)}
+          <p class="dayline" aria-live="polite">${L.DAYS[sh.d]}, <span class="${n > 1 && f === n ? 'all' : ''}">${L.freeSay(f, n)}</span></p>
+        </section>
+        <section class="card timecard" aria-label="What time">
+          <button type="button" class="step" data-act="time" data-v="-30" aria-label="Half an hour earlier"${sh.mins <= min ? ' disabled' : ''}>${MINUS}</button>
+          <span class="tval" aria-live="polite">${L.clock(sh.mins)}</span>
+          <button type="button" class="step" data-act="time" data-v="30" aria-label="Half an hour later"${sh.mins >= max ? ' disabled' : ''}>${PLUS}</button>
+        </section>
+        <section class="card details" aria-label="Details">
+          <label><span>Where</span><input type="text" name="place" maxlength="80" placeholder="Add a place" value="${esc(sh.place || '')}" autocapitalize="sentences" enterkeyhint="next"></label>
+          <span class="tear-h" aria-hidden="true"></span><span class="side l" aria-hidden="true"></span><span class="side r" aria-hidden="true"></span>
+          <label><span>Note</span><input type="text" name="note" maxlength="140" placeholder="Anything to know" value="${esc(sh.note || '')}" autocapitalize="sentences" enterkeyhint="done"></label>
+        </section>
+        ${sh.id ? `<button type="button" class="scrap${ui.confirm === 'scrap:' + sh.id ? ' armed' : ''}" data-act="scrap">${ui.confirm === 'scrap:' + sh.id ? 'Tap again to delete' : 'Delete plan'}</button>` : ''}
+      </form>
+      <div class="dock"><button class="cta" form="pf">${sh.id ? 'Save plan' : 'Post plan'}</button></div>
+    </div>`;
+  }
+
+  // A person: a disc with their initial, ringed by seven arcs for this week's evenings,
+  // Monday at the top and on round clockwise, green where they're free.
+  function ring(e, me, initial) {
+    const arc = i => {
+      const a0 = (-90 + i * 360 / 7 + 5.04) * Math.PI / 180, a1 = a0 + 41.35 * Math.PI / 180;
+      const pt = a => `${(38 + 33 * Math.cos(a)).toFixed(1)} ${(38 + 33 * Math.sin(a)).toFixed(1)}`;
+      return `<path d="M ${pt(a0)} A 33 33 0 0 1 ${pt(a1)}" fill="none" stroke="${e[i] === 'f' ? '#4FD18C' : '#3F3D50'}" stroke-width="4.5" stroke-linecap="round"/>`;
+    };
+    return `<svg viewBox="0 0 76 76" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(arc).join('')}<circle cx="38" cy="38" r="25" fill="${me ? '#9C8AFF' : '#5540C2'}"/><text x="38" y="38" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="600" fill="${me ? '#16151D' : '#F3EFFF'}" font-family="Hanken Grotesk, sans-serif">${esc(initial)}</text></svg>`;
+  }
+  function groupPage() {
+    const s = visible(), w = L.weekKey(new Date()), n = s.members.length, hid = hiddenHere();
+    const list = [...s.members.filter(m => m.id === G.me), ...s.members.filter(m => m.id !== G.me)];
+    const person = m => {
+      const me = m.id === G.me, e = L.eves(s, m.id, w), k = [...e].filter(x => x === 'f').length;
+      const said = `${me ? 'You, ' : ''}${esc(m.name)}: free ${k} ${k === 1 ? 'evening' : 'evenings'} this week${me ? '. Change your name' : ''}`;
+      return `<button class="person${me ? ' me' : ''}" data-act="person" data-id="${m.id}" aria-label="${said}">${ring(e, me, [...m.name.trim()][0] || '?')}<b aria-hidden="true">${me ? 'You' : esc(m.name)}</b></button>`;
+    };
+    // New plans can be turned on (ready), or can't right now (unable): then its switch is off and the card says so.
+    const on = remindOn(), card = plansCard(), pl = card === 'ready' && plansOn();
+    return `<div class="screen">
+      ${pageHead('Group')}
+      <div class="grow-1">
+        <form data-form="rename-group" autocomplete="off" style="padding:10px 0 12px"><div class="big mid"><input type="text" name="name" maxlength="40" aria-label="Group name" value="${esc(s.group.name)}" required autocapitalize="words" enterkeyhint="done"></div></form>
+        <section class="card people" aria-label="${people(n)}">
+          <h3 class="cap">${people(n)}</h3>
+          <div class="discs4">${list.map(person).join('')}<button class="person inv" data-act="invite" aria-label="Invite someone"><span class="add" aria-hidden="true"><span>${ADD}</span></span><b>Invite</b></button></div>
+          ${hid.length ? `<button class="link" data-act="hidden">${people(hid.length)} hidden</button>` : ''}
+        </section>
+        ${/* ios:cut */!shell ? '' : /* ios:end */`<section class="card remind" aria-labelledby="rm-t"><div><h3 id="rm-t">Weekly reminder</h3><p>A notification every Sunday at 6 pm to mark your evenings for the week ahead.</p></div>
+          <div class="seg" role="group" aria-labelledby="rm-t"><button class="on" data-act="remind" data-v="on" aria-pressed="${on}">On</button><button class="off" data-act="remind" data-v="off" aria-pressed="${!on}">Off</button></div></section>
+        ${card ? `<section class="card remind" aria-labelledby="np-t"><div><h3 id="np-t">New plans</h3><p>A notification when someone in one of your groups makes a plan.</p></div>
+          <div class="seg" role="group" aria-labelledby="np-t"><button class="on" data-act="plans" data-v="on" aria-pressed="${pl}"${card === 'ready' ? '' : ' disabled'}>On</button><button class="off" data-act="plans" data-v="off" aria-pressed="${!pl}">Off</button></div>
+          ${card === 'ready' ? '' : `<p class="unable" role="status">Can't be turned on right now.</p>`}</section>` : ''}`}
+      </div>
+      <div class="dock flat ends" style="display:flex;flex-direction:column;gap:6px">
+        <div class="pair"><button class="btn${ui.confirm === 'leave' ? ' armed' : ''}" data-act="leave">${ui.confirm === 'leave' ? 'Tap again to leave' : 'Leave group'}</button><button class="btn${ui.confirm === 'wipe' ? ' armed' : ''}" data-act="wipe">${ui.confirm === 'wipe' ? 'Tap again to delete' : 'Delete group'}</button></div>
+        <a class="link report" href="${esc(mailto('Report a Muster group', `${SITE}/g/${G.id}\n\nWhat's wrong: `))}">Report this group</a>
+      </div>
+    </div>`;
+  }
+
+  // One place for the version, the policy, the terms and the way to us.
+  // The app says which build it is.
+  let appVersion = '';
+  /* ios:cut */
+  const getApp = !shell && location.hostname === 'muster.teloone.au' && /Android/.test(navigator.userAgent);
+  // The website's copy is stamped with its version when it is published.
+  const WEB_VERSION = '2.2.0';
+  /* ios:end */
+  function aboutPage() {
+    const v = appVersion/* ios:cut */ || (WEB_VERSION.startsWith('__') ? '' : WEB_VERSION)/* ios:end */;
+    const row = (href, words, small = '') => `<a href="${href}" rel="noreferrer"><span>${words}${small ? `<small>${small}</small>` : ''}</span>${RIGHT20}</a>`;
+    return `<div class="screen">
+      ${pageHead('About')}
+      <div class="grow-1" style="margin-top:10px">
+        <div class="card about-id">${icon(84)}<b>Muster</b><p>Find the time that suits everyone</p>${v ? `<span class="ver">Version ${esc(v)}</span>` : ''}</div>
+        <nav class="card rows" aria-label="Help and policies">
+          ${row('mailto:support@teloone.au?subject=Muster', 'Contact support', 'support@teloone.au')}
+          ${row('https://teloone.au/apps/muster/privacy/', 'Privacy policy')}
+          ${row('https://teloone.au/apps/muster/terms/', 'Terms of use')}
+          ${/* ios:cut */getApp ? row('/app', 'Get the Android app') : /* ios:end */''}
+        </nav>
+      </div>
+      <p class="made">Made in Adelaide by Telo One</p>
+    </div>`;
+  }
+
+  // Your evenings, a week at a time: tap the ones you're free. Done sends the week,
+  // the ones left unmarked as not free, so you count as having answered.
+  function evePage(sh) {
+    const now = new Date(), ti = L.todayIn(sh.w, now);
+    return `<div class="screen">
+      <div style="height:48px;flex:none"></div>
+      <section class="eve-mid">
+        <div class="eve-q"><h1 id="sh-t">When are<br>you <span>free</span>?</h1>${weekPill(sh.w, 'ewk')}</div>
+        <div class="eve-days" role="group" aria-label="Your evenings">${L.DAYS.map((d, i) => {
+          const v = sh.marks[i], date = L.parse(L.addDays(sh.w, i)).getDate();
+          return `<button class="ed${MARK[v] || ''}${i === ti ? ' now' : ''}" data-act="etap" data-d="${i}" aria-label="${d} ${date}${i === ti ? ', today' : ''}, ${SAID[v] || SAID['-']}"${L.isGone(sh.w, i, now) ? ' disabled' : ''}><i aria-hidden="true">${d[0]}</i><span aria-hidden="true">${date}</span></button>`;
+        }).join('')}</div>
+      </section>
+      <div class="dock"><button class="cta" data-act="evedone">Done</button><span class="under-sp"></span></div>
+    </div>`;
+  }
+
+  let sheetDrawn = '';
+  const sheetHtml = sh => sh.kind === 'groups' ? groupsSheet() : sh.kind === 'claim' ? claimSheet() : sh.kind === 'me' ? meSheet() : sh.kind === 'ask' ? askSheet()
+    : sh.kind === 'person' ? personSheet(sh) : sh.kind === 'hidden' ? hiddenSheet() : sh.kind === 'report' ? planReportSheet(sh)
+    : sh.kind === 'nomail' ? noMailSheet() : sh.kind === 'agree' ? agreeSheet()
+    : sh.kind === 'invite' ? invitePage(sh) : sh.kind === 'plan' ? planPage(sh) : sh.kind === 'new' ? newPage(sh)
+    : sh.kind === 'group' ? groupPage() : sh.kind === 'evenings' ? evePage(sh) : aboutPage();
+  // What a sheet stands on: something gone from the group (a plan deleted, a person removed or hidden).
+  const lost = sh => ((sh.kind === 'plan' || sh.kind === 'report' || (sh.kind === 'new' && sh.id)) && !planOf(sh.id)) || (sh.kind === 'person' && !(G && G.state && L.member(visible(), sh.id)));
+  function renderSheet(quiet) {
+    const sh = top();
+    const ok = sh && (view === 'board' || ANYWHERE.has(sh.kind) || (sh.kind === 'claim' && view === 'join'));
+    if (!ok) {
+      if (ui.stack.length && view !== 'board') ui.stack = ui.stack.filter(x => ANYWHERE.has(x.kind));
+      sheetRoot.innerHTML = ''; sheetDrawn = ''; sheetRoot.dataset.k = ''; app.inert = false; document.body.style.overflow = '';
+      return;
+    }
+    // A plan deleted while it was open, or a person gone.
+    if (view === 'board' && lost(sh)) { ui.stack.pop(); history.back(); if (sh.kind === 'plan') toast('That plan was deleted.'); return renderSheet(); }
+    const html = sheetHtml(sh);
+    if (quiet && html === sheetDrawn) return;
+    const id = sh.kind + ':' + (sh.id || '') + ':' + ui.stack.length, same = sheetRoot.dataset.k === id;
+    const box = sheetRoot.querySelector('.bsheet, .page:not(.under)'), y0 = same && box ? box.scrollTop : 0;
+    // A sheet over a page leaves the page showing under it, where it was scrolled to.
+    const was = sheetRoot.querySelector('.page'), wasY = was ? was.scrollTop : 0, wasUnder = !!(was && was.classList.contains('under'));
+    const below = SHEETS.has(sh.kind) ? ui.stack[ui.stack.length - 2] : null;
+    const under = below && !SHEETS.has(below.kind) && view === 'board' && !lost(below) ? sheetHtml(below).replace(' id="sh-t"', '') : '';
+    // Back on a page from the sheet over it: it stays where it was, without arriving again.
+    const back = !same && !SHEETS.has(sh.kind) && wasUnder;
+    const y = back ? wasY : y0;
+    // Whatever is half typed survives the redraw, and so does the cursor.
+    const typed = {}, at = document.activeElement, focused = same && at && at.tagName === 'INPUT' && sheetRoot.contains(at) ? at.name : '';
+    const key = same ? focusKey(at) : '';
+    if (same) sheetRoot.querySelectorAll('input').forEach(el => { if (el.value !== el.defaultValue) typed[el.name] = el.value; });
+    const sel = focused ? [at.selectionStart, at.selectionEnd] : null;
+    sheetDrawn = html;
+    sheetRoot.dataset.k = id;
+    const up = same || back ? '' : ' rise', dim = same || (wasUnder && SHEETS.has(sh.kind)) ? '' : ' rise';
+    sheetRoot.innerHTML = SHEETS.has(sh.kind)
+      ? `${under ? `<div class="page under" inert>${under}</div>` : ''}<div class="backdrop${dim}" data-act="close"></div><div class="bsheet${up}" role="dialog" aria-modal="true" aria-labelledby="sh-t" tabindex="-1">${html}</div>`
+      : `<div class="page${up}" role="dialog" aria-modal="true" aria-labelledby="sh-t" tabindex="-1">${html}</div>`;
+    app.inert = true;
+    document.body.style.overflow = 'hidden';
+    const low = sheetRoot.querySelector('.page.under');
+    if (low) low.scrollTop = wasY;
+    const nbox = sheetRoot.querySelector('.bsheet, .page:not(.under)');
+    sheetRoot.querySelectorAll('input').forEach(el => {
+      if (el.name in typed) el.value = typed[el.name];
+      if (el.name === focused) { el.focus({ preventScroll: true }); try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
+    });
+    nbox.scrollTop = y;
+    if (same && !focused) { refocus(nbox, key); if (!nbox.contains(document.activeElement)) nbox.focus({ preventScroll: true }); }
+    // Opening never puts the cursor in a field, so the keyboard stays down.
+    if (!same) nbox.focus({ preventScroll: true });
+  }
+  function openSheet(sh) {
+    sh.from = focusKey(document.activeElement);
+    ui.stack.push(sh); ui.confirm = null;
+    history.pushState({ ...st(), sheet: ui.stack.length }, '');
+    renderSheet();
+  }
+  function closeSheet() {
+    if (!ui.stack.length) return;
+    const sh = ui.stack.pop(); ui.confirm = null;
+    renderSheet();
+    if ((st().sheet || 0) > ui.stack.length) history.back();
+    if (!ui.stack.length && sh.from) refocus(app, sh.from);
+  }
+
+  // ---- Doing things ----
+
+  let toastTimer;
+  // A message sits just above the screen's own buttons at the foot, never on them.
+  function toast(t) {
+    // The page or sheet on top, if there is one; home or the question screen if not.
+    const docks = [...(ui.stack.length ? sheetRoot : app).querySelectorAll('.dock, .st-foot, .bsheet')].filter(el => !el.closest('.under'));
+    const d = docks.find(el => el.getClientRects().length), top = d ? d.getBoundingClientRect().top : innerHeight;
+    toastEl.style.bottom = (top < innerHeight - 8 ? innerHeight - top + 10 : 24) + 'px';
+    toastEl.textContent = t; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  // Destructive buttons want a second tap; the first one arms them for a few seconds.
+  let confirmTimer;
+  function sure(key) {
+    if (ui.confirm === key) { ui.confirm = null; clearTimeout(confirmTimer); return true; }
+    ui.confirm = key;
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(() => {
+      ui.confirm = null;
+      const at = document.activeElement;
+      if (!(at && sheetRoot.contains(at) && at.tagName === 'INPUT')) renderSheet();
+    }, 4000);
+    return false;
+  }
+
+  // Hand a message and a link to the share sheet.
+  async function send(text, url = `${SITE}/g/${G.id}`) {
+    /* ios:cut */if (shell) /* ios:end */return tell({ type: 'share', title: G.state.group.name, text: `${text}\n${url}` });
+    /* ios:cut */
+    // With no app to ask: the page's own share sheet where there is one, or the link is copied.
+    const copy = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (x) { toast("Couldn't copy the link."); } };
+    if (!navigator.share) return copy();
+    try { await navigator.share({ title: G.state.group.name, text, url }); } catch (e) { if (e && e.name !== 'AbortError') await copy(); }
+    /* ios:end */
+  }
+  const buzz = () => { /* ios:cut */if (shell) /* ios:end */tell({ type: 'haptic', kind: 'tick' }); };
+
+  // A new plan starts on the evening tapped on home, or the best night, at 7 pm.
+  function startPlan(d) {
+    const now = new Date(), w = ui.week, sum = L.summary(G.state, w, now);
+    let day = d != null && d !== '' ? +d : sum.kind === 'best' ? sum.d : -1;
+    if (day < 0 || L.isGone(w, day, now)) day = Math.max(0, Math.min(6, L.todayIn(w, now)));
+    openSheet({ kind: 'new', w, d: day, mins: 1140, start: 1140, text: '', place: '', note: '' });
+  }
+  function setTime(by) {
+    const sh = top(); if (!sh || sh.kind !== 'new') return;
+    const min = Math.min(480, sh.start), next = Math.max(min, Math.min(1410, sh.mins + by));
+    if (next === sh.mins) return false;
+    sh.mins = next;
+    const page = sheetRoot.querySelector('.page');
+    page.querySelector('.tval').textContent = L.clock(next);
+    const [less, more] = page.querySelectorAll('.step');
+    less.disabled = next <= min; more.disabled = next >= 1410;
+    return true;
+  }
+  // What has been typed on the plan page is kept on its sheet, so a redraw never loses it.
+  document.addEventListener('input', e => {
+    const sh = top(), el = e.target;
+    if (sh && sh.kind === 'new' && el.form && el.form.dataset.form === 'plan') sh[el.name] = el.value;
+  });
+  function sendWeek(sh) {
+    const now = new Date(), had = L.eves(G.state, G.me, sh.w), ops = [];
+    sh.marks.forEach((v, d) => {
+      if (L.isGone(sh.w, d, now)) return;
+      const want = v === 'f' ? 'f' : 'n';
+      if (had[d] !== want) ops.push({ t: 'eve', m: G.me, w: sh.w, d, v: want });
+    });
+    if (ops.length) push(...ops);
+  }
+  const marksFor = w => [...L.eves(G.state, G.me, w)];
+
+  const acts = {
+    back() { if (st().fd) history.back(); else go('/', true); },
+    start() { agreeFirst(() => toStep(1)); },
+    havecode() { toStep('code'); },
+    notnow() { joined(true); },
+    home() { go('/', true); },
+    retry() { G.failed = false; render(); if (G.code) seek(); else sync(); },
+    // Your groups, from the name at the top.
+    groups() { openSheet({ kind: 'groups' }); },
+    open(d) { if (G && d.id === G.id) return closeSheet(); ui.stack = []; go('/g/' + d.id, true); },
+    newgroup() { ui.stack = []; history.replaceState({ step: 1, fd: 1 }, '', '/'); path = location.pathname; route(); },
+    newcode() { ui.stack = []; history.replaceState({ step: 'code', fd: 1 }, '', '/'); path = location.pathname; route(); },
+    about() { if (top() && top().kind === 'groups') { ui.stack.pop(); history.replaceState({ ...st(), sheet: ui.stack.length + 1 }, ''); ui.stack.push({ kind: 'about' }); renderSheet(); } else openSheet({ kind: 'about' }); },
+    close() { closeSheet(); },
+    group() { openSheet({ kind: 'group' }); },
+    // The week shown on home: this one or later, never before.
+    wk(d) { const w = L.addDays(ui.week, 7 * +d.dir), n = L.weeksApart(L.weekKey(new Date()), w); if (n < 0 || n > AHEAD) return; ui.week = w; ui.sel = -1; render(); },
+    // Who's free on an evening: tapped again, put away.
+    sel(d) { ui.sel = ui.sel === +d.d ? -1 : +d.d; render(); },
+    // Your evening: free, not free, or no answer again.
+    eve(d) {
+      const i = +d.d, now = new Date();
+      if (L.isGone(ui.week, i, now)) return;
+      const was = L.eves(G.state, G.me, ui.week)[i];
+      push({ t: 'eve', m: G.me, w: ui.week, d: i, v: turn(was) });
+      buzz(); render();
+    },
+    evenings() { openSheet({ kind: 'evenings', w: ui.week, marks: marksFor(ui.week) }); },
+    ewk(d) {
+      const sh = top(), w = L.addDays(sh.w, 7 * +d.dir), n = L.weeksApart(L.weekKey(new Date()), w);
+      if (n < 0 || n > AHEAD) return;
+      if (sh.dirty) sendWeek(sh);
+      sh.w = w; sh.marks = marksFor(w); sh.dirty = false; renderSheet();
+    },
+    etap(d) { const sh = top(), i = +d.d; sh.marks[i] = sh.marks[i] === 'f' ? 'n' : 'f'; sh.dirty = true; buzz(); renderSheet(); },
+    evedone() { const sh = top(); sendWeek(sh); ui.week = sh.w; ui.sel = -1; closeSheet(); render(); },
+    newplan(d) { startPlan(d.d); },
+    plan(d) { openSheet({ kind: 'plan', id: d.p }); },
+    rsvp(d) {
+      const p = planOf(top().id); if (!p) return;
+      const said = (p.rsvp || {})[G.me] || '';
+      push({ t: 'rsvp', p: p.id, m: G.me, v: said === d.v ? '' : d.v });
+      top().picking = false; buzz(); renderSheet();
+    },
+    latepick() { top().picking = true; renderSheet(); },
+    late(d) { const p = planOf(top().id); push({ t: 'rsvp', p: p.id, m: G.me, v: 'in', late: +d.v }); top().picking = false; renderSheet(); },
+    ontime() { const p = planOf(top().id); push({ t: 'rsvp', p: p.id, m: G.me, v: 'in' }); top().picking = false; renderSheet(); },
+    // The phone's own calendar sheet, with the plan's start, place and note.
+    cal() {
+      const p = planOf(top().id); if (!p) return;
+      const t = L.planTimes(p), notes = [p.place, p.note, `Planned with ${G.state.group.name} on Muster`].filter(Boolean).join('\n');
+      /* ios:cut */if (shell) /* ios:end */return tell({ type: 'calendar', title: p.text, start: t.start.getTime(), end: t.end.getTime(), notes });
+      /* ios:cut */
+      // With no app to ask, on the website: a calendar file.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([L.planIcs(p, [p.note, `Planned with ${G.state.group.name} on Muster`].filter(Boolean).join('\n'), new Date())], { type: 'text/calendar' }));
+      a.download = 'muster-plan.ics';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      /* ios:end */
+    },
+    edit() {
+      const p = planOf(top().id); if (!p) return;
+      openSheet({ kind: 'new', id: p.id, w: L.mondayOf(p.day), d: L.dayOf(p.day), mins: p.mins, start: p.mins, text: p.text, place: p.place || '', note: p.note || '' });
+    },
+    pday(d) { top().d = +d.d; renderSheet(); },
+    time(d) { if (!held) setTime(+d.v); held = false; },
+    scrap() {
+      const sh = top();
+      if (!sure('scrap:' + sh.id)) return renderSheet();
+      push({ t: 'plan', id: sh.id, deleted: true });
+      // Both the edit page and the plan under it go.
+      const back = Math.min(2, ui.stack.length);
+      ui.stack.length -= back; renderSheet(); history.go(-back);
+    },
+    invite() {
+      // A group started offline has no code until the server has it.
+      if (!G.state.group.version) { sync(); return toast("Group not sent yet. Invite once you're online."); }
+      const g = G;
+      openSheet({ kind: 'invite', code: g.invite || '' });
+      // Asking gives the code another week, so it's asked for each time.
+      fetch(`${API}/api/g/${g.id}/code`, { method: 'POST' }).then(res => res.ok ? res.json() : null).catch(() => null).then(got => {
+        if (got && got.code) g.invite = got.code;
+        const sh = top();
+        if (g !== G || !sh || sh.kind !== 'invite') return;
+        if (g.invite) sh.code = g.invite; else sh.fail = true;
+        renderSheet(true);
+      });
+    },
+    shareCode() {
+      const code = (top() && top().code) || G.invite;
+      if (!code) return;
+      send(`Join ${G.state.group.name} on Muster with the code ${code}`, `${SITE}/j/${code}`);
+      if (view === 'flow') joined(true);
+    },
+    shareLink() { send(`${G.state.group.name}: when are you free?`); if (view === 'flow') joined(true); },
+    person(d) {
+      if (d.id === G.me) return openSheet({ kind: 'me' });
+      openSheet({ kind: 'person', id: d.id, step: '' });
+    },
+    hideask() { top().step = 'hide'; renderSheet(); },
+    reportask() { top().step = 'report'; renderSheet(); },
+    // Hidden on this phone only: the group and the server are not told.
+    hide() {
+      const id = top().id;
+      setHidden(G.id, [...hiddenIn(G.id).filter(x => x !== id), id]);
+      closeSheet(); render();
+    },
+    // Taken out of the group, for everyone: two taps.
+    remove() {
+      const id = top().id;
+      if (!sure('remove:' + id)) return renderSheet();
+      closeSheet();
+      push({ t: 'member', id, removed: true });
+      renderSheet(); render();
+    },
+    hidden() { openSheet({ kind: 'hidden' }); },
+    unhide(d) {
+      setHidden(G.id, hiddenIn(G.id).filter(x => x !== d.id));
+      if (!hiddenHere().length) closeSheet(); else renderSheet();
+      render();
+    },
+    reportplan() { openSheet({ kind: 'report', id: top().id }); },
+    copymail() { closeSheet(); /* ios:cut */if (shell) /* ios:end */tell({ type: 'copy', text: SUPPORT }); toast('Address copied'); },
+    agree() {
+      ls.set('muster.agreed', true);
+      const then = agreeNext; agreeNext = null;
+      ui.stack.pop(); renderSheet();
+      if ((st().sheet || 0) > ui.stack.length) { afterAgree = then || (() => {}); history.back(); } else if (then) then();
+    },
+    remind(d) {
+      if (d.v === 'on') { if (!remindOn()) { wanted.add('remind'); tell({ type: blocked ? 'openSettings' : 'askNotifications' }); } return; }
+      ls.set('muster.remind', false); schedule(); renderSheet();
+    },
+    plans(d) {
+      if (d.v === 'on') { if (!pushKind()) return; if (!plansOn()) { wanted.add('plans'); tell({ type: blocked ? 'openSettings' : 'askNotifications' }); } return; }
+      if (plansOn()) plansOff();
+      schedule(); renderSheet();
+    },
+    // The one question about notifications: yes turns on the reminder and New plans both.
+    pushyes() {
+      wanted.add('remind'); wanted.add('plans');
+      tell({ type: 'askNotifications' });
+      acts.pushno();
+    },
+    pushno() { if (view === 'flow') { onAsk = null; finish(st().ask !== false); } else closeSheet(); },
+    leave() {
+      const g = G;
+      if (leaving.has(g.id)) return;
+      if (!sure('leave')) return renderSheet();
+      leaving.add(g.id); renderSheet();
+      const ops = [...g.queue, { t: 'member', id: g.me, removed: true }];
+      // A group the server never had is only on this phone.
+      const sent = g.state.group.version ? (async () => {
+        for (let k = 0; k < ops.length; k += SLICE) {
+          const res = await fetch(`${API}/api/g/${g.id}/ops`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: ops.slice(k, k + SLICE) }) });
+          if (res.status === 404) break;
+          if (!res.ok) return false;
+        }
+        return true;
+      })() : Promise.resolve(true);
+      sent.catch(() => false).then(ok => {
+        leaving.delete(g.id);
+        // The group may have been opened afresh meanwhile: it is known by its id.
+        const here = G && G.id === g.id ? G : null;
+        if (!ok) { toast("Couldn't leave. Try again when you're online."); if (here) { ui.confirm = null; renderSheet(); } return; }
+        g.left = true; g.queue = [];
+        if (here) { here.left = true; here.queue = []; }
+        forget(g.id);
+        if (here) go('/', true); else if (!G) render();
+      });
+    },
+    wipe() {
+      if (!sure('wipe')) return renderSheet();
+      const g = G;
+      // A group the server never had is only on this phone.
+      const sent = g.state.group.version ? fetch(`${API}/api/g/${g.id}/delete`, { method: 'POST' }).then(res => res.ok || res.status === 404) : Promise.resolve(true);
+      sent.catch(() => false).then(ok => {
+        if (!ok) { toast("Couldn't delete. Try again when you're online."); if (g === G) { ui.confirm = null; renderSheet(); } return; }
+        g.left = true; g.queue = [];
+        forget(g.id);
+        if (g === G) go('/', true);
+      });
+    },
+    // I'm already in this group: which one.
+    claim() { agreeFirst(() => openSheet({ kind: 'claim' })); },
+    pick(d) { G.me = d.id; remember(G); ui.stack = []; joined(false); },
+  };
+
+  const forms = {
+    name(f) {
+      const mine = clean(f.me.value, 24);
+      if (!mine) return f.me.focus();
+      ls.set('muster.name', mine);
+      toStep(2);
+    },
+    // Starting a group. Back from the code and on again renames the one just made.
+    group(f) {
+      const name = clean(f.group.value, 40), mine = clean(ls.get('muster.name', ''), 24);
+      if (!name) return f.group.focus();
+      if (!mine) return history.back();
+      if (made && saved.some(s => s.id === made.id)) {
+        const c = ls.get('muster.g.' + made.id, null);
+        if (c) { made.state = c.state; made.queue = c.queue || []; }
+        if (made.state.group.name !== name) { const op = { t: 'group', name }; L.applyOp(made.state, op); made.queue.push(op); persist(made); remember(made); }
+        return toStep(3, '/g/' + made.id);
+      }
+      const id = rid(), me = rid();
+      const g = { id, me, state: { group: { id, name, version: 0 }, members: [], marks: {}, plans: [], eves: {}, plans2: [] }, queue: [] };
+      [{ t: 'group', name }, { t: 'member', id: me, name: mine }].forEach(op => { L.applyOp(g.state, op); g.queue.push(op); });
+      persist(g); remember(g);
+      made = g;
+      toStep(3, '/g/' + id);
+    },
+    // Four letters. A pasted group link still works.
+    async code(f) {
+      const raw = f.code.value.trim(), m = raw.match(/(?:^|\/g\/)([A-Za-z0-9_-]{22})\/?(?:[?#].*)?$/);
+      if (m) return go('/g/' + m[1], true);
+      const code = raw.toUpperCase(), u = ui;
+      if (!/^[A-Z]{4}$/.test(code)) { f.code.focus(); return; }
+      if (u.seeking) return;
+      u.seeking = true;
+      const r = await find(code);
+      u.seeking = false;
+      if (u !== ui || st().step !== 'code') return;
+      // Retyped while we were asking: this answer is for the old code.
+      const now = app.querySelector('input[name=code]');
+      if (now && now.value.trim().toUpperCase() !== code) return forms.code(now.form.elements);
+      if (r.id) { history.replaceState({ fd: st().fd }, '', '/g/' + r.id); path = location.pathname; return route(); }
+      ui.bad = r.err; ui.code = code; render();
+      const el = app.querySelector('input[name=code]'); if (el) el.focus();
+    },
+    join(f) {
+      const mine = clean(f.me.value, 24);
+      if (!mine) return f.me.focus();
+      ls.set('muster.name', mine);
+      const twin = G.state.members.find(m => m.name.toLowerCase() === mine.toLowerCase());
+      if (twin && ui.dup !== mine.toLowerCase()) { ui.dup = mine.toLowerCase(); ui.dupName = twin.name; return render(); }
+      const g = G;
+      agreeFirst(() => {
+        if (g !== G || G.me) return;
+        G.me = rid();
+        push({ t: 'member', id: G.me, name: mine });
+        remember(G);
+        joined(true);
+      });
+    },
+    me(f) {
+      const name = clean(f.name.value, 24);
+      if (!name) return f.name.focus();
+      if (name !== L.member(G.state, G.me).name) { push({ t: 'member', id: G.me, name }); ls.set('muster.name', name); }
+      f.name.blur(); closeSheet(); render();
+    },
+    'rename-group'(f) {
+      const name = clean(f.name.value, 40);
+      if (!name) { f.name.value = G.state.group.name; return; }
+      if (name !== G.state.group.name) { push({ t: 'group', name }); remember(G); render(); toast('Group renamed'); }
+      f.name.blur();
+    },
+    plan() {
+      const sh = top(), text = clean(sh.text, 80);
+      if (!text) { const el = sheetRoot.querySelector('input[name=text]'); if (el) el.focus(); return; }
+      const day = L.addDays(sh.w, sh.d), op = { t: 'plan', id: sh.id || rid(), by: sh.id ? (planOf(sh.id).by || G.me) : G.me, text, day, mins: sh.mins, place: clean(sh.place, 80), note: clean(sh.note, 140) };
+      if (!L.member(G.state, op.by)) op.by = G.me;
+      if (sh.id) push(op); else push(op, { t: 'rsvp', p: op.id, m: G.me, v: 'in' });
+      ui.week = sh.w; ui.sel = -1;
+      closeSheet(); render();
+    },
+  };
+  let made = null;
+
+  // The time's buttons run on while held.
+  let held = false, holdTimer = 0, holdRun = 0;
+  const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdRun); holdTimer = holdRun = 0; };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-act="time"]');
+    if (!b || b.disabled || (e.pointerType === 'mouse' && e.button)) return;
+    held = false; stopHold();
+    holdTimer = setTimeout(() => {
+      held = true;
+      holdRun = setInterval(() => { if (!setTime(+b.dataset.v)) stopHold(); }, 110);
+    }, 450);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) document.addEventListener(type, stopHold, true);
+  // A long press is not a menu on the time's buttons.
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-act="time"]')) e.preventDefault(); });
+
+  document.addEventListener('click', e => {
+    // A report: the email opens, and the sheet that asked goes.
+    const mail = e.target.closest('a[data-mail]');
+    if (mail) {
+      e.preventDefault();
+      const sh = top();
+      location.href = mail.href;
+      setTimeout(() => { if (top() === sh) closeSheet(); }, 0);
+      return;
+    }
+    const nav = e.target.closest('a[data-nav]');
+    if (nav && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); return go(nav.getAttribute('href'), nav.hasAttribute('data-swap')); }
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const act = acts[el.dataset.act];
+    if (act) { e.preventDefault(); act(el.dataset); }
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('form[data-form]');
+    if (!f) return;
+    e.preventDefault();
+    forms[f.dataset.form](f.elements);
+  });
+  // The group's name is saved when the field is left, as well as on Enter.
+  document.addEventListener('change', e => {
+    const f = e.target.form;
+    if (f && f.dataset.form === 'rename-group') forms['rename-group'](f.elements);
+  });
+  // The code field takes letters only, in capitals, and looks on the fourth.
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.matches || !el.matches('.code-in input')) return;
+    const raw = el.value;
+    if (/\/g\/[A-Za-z0-9_-]{22}/.test(raw)) return forms.code(el.form.elements);
+    const j = raw.match(/\/j\/([A-Za-z]{4})/);
+    const v = (j ? j[1] : raw.replace(/[^A-Za-z]/g, '')).toUpperCase().slice(0, 4);
+    el.value = v;
+    ui.code = v; ui.bad = false; drawn = '';
+    const box = el.parentNode.querySelector('.tiles'); if (box) box.outerHTML = tiles(v, true);
+    const bad = app.querySelector('.st-body .b:not(.out) .bad'); if (bad) bad.remove();
+    const go1 = app.querySelector('.st-foot .cta'); if (go1) go1.disabled = v.length !== 4;
+    if (v.length === 4) forms.code(el.form.elements);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ui.stack.length) { e.preventDefault(); closeSheet(); }
+    // On a phone the keyboard's done key puts the keyboard away on the plan page.
+    // Only Post plan posts.
+    if (e.key === 'Enter' && !e.isComposing && /* ios:cut */(shell || matchMedia('(pointer: coarse)').matches) && /* ios:end */e.target.matches && e.target.matches('form[data-form="plan"] input')) {
+      e.preventDefault();
+      const next = e.target.name === 'place' ? sheetRoot.querySelector('input[name=note]') : null;
+      if (next) next.focus(); else e.target.blur();
+    }
+  });
+  /* ios:cut */if (shell) /* ios:end */{
+    shell.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'info') {
+        if (typeof m.version === 'string') appVersion = m.version.slice(0, 20);
+        // Whether the app can take pushes ('a' or 'i', or not at all), and whether
+        // the phone was refused an address for them.
+        shellPush = m.push === 'a' || m.push === 'i' ? m.push : false;
+        shellRefused = m.pushFailed === true;
+        // Notifications switched off in Settings: the reminder and New plans are off too.
+        if (!m.notifications && remindOn()) ls.set('muster.remind', false);
+        if (!m.notifications && plansOn()) plansOff();
+        // Allowed in Settings after asking here: what they wanted goes on.
+        if (m.notifications && blocked) { blocked = false; turnOn(); }
+        // Back in front: an address not had yet is asked for again, what didn't
+        // reach the server before goes now, and each group is fetched whole once
+        // in case an older server has been updated.
+        if (!(pushTok && pushTok.live)) tokenAsked = false;
+        later.clear(); probed.clear();
+        schedule(); renderSheet(true); maybeAsk();
+      }
+      if (m.type === 'notifications') {
+        if (m.allowed) turnOn();
+        else { blocked = true; toast('Notifications are off for Muster in Settings.'); }
+        renderSheet(true);
+      }
+      if (m.type === 'pushToken') {
+        if ((m.kind === 'a' || m.kind === 'i') && typeof m.token === 'string' && /^[\x21-\x7e]{8,4096}$/.test(m.token)) { pushTok = { kind: m.kind, token: m.token, live: true }; schedule(); }
+      }
+      // A new plan somewhere: the open group is fetched now.
+      if (m.type === 'wake' && G && G.id) sync();
+      // An email link no mail app took: the address, to copy.
+      if (m.type === 'noMail' && !(top() && top().kind === 'nomail')) openSheet({ kind: 'nomail' });
+    };
+    tell({ type: 'hello' });
+    // Back from Settings, or from anywhere: ask again whether notifications are allowed.
+    window.musterAsk = () => tell({ type: 'hello' });
+  }
+
+  route();
+})();
+</script>
+</body>
+</html>
